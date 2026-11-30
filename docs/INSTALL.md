@@ -36,6 +36,8 @@ No long press on an official remote is needed: the ESP32 pairing button opens th
 
 ### If the controller address is not configured yet
 
+Follow the illustrated-log walkthrough in [Find the main controller's BLE address](FIND_CONTROLLER.md). It shows where to open logs, the exact message to look for, how to verify the candidate, and how to configure it.
+
 The component logs an `unconfigured_peer=0x...; ignored` message when an unrecognized BLE client connects. A nearby device can also be a candidate: **do not trust the first address automatically**. Correlate the connection with the explicit + action on your main controller, repeat observation if ambiguous, and keep addresses private.
 
 Put the locally verified controller address in `venmar_peer_address`, rebuild and update the same bridge without erasing its flash. Keep its BLE identity and service order unchanged so that its stored association can be reused. A fresh valid received state is required before HA reports synchronization.

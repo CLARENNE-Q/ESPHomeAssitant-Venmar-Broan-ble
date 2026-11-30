@@ -36,6 +36,8 @@ Aucun appui long sur une télécommande officielle n'est nécessaire : le bouton
 
 ### Si l'adresse du contrôleur n'est pas encore renseignée
 
+Suivre [Trouver l'adresse BLE du contrôleur principal](FIND_CONTROLLER.fr.md) : emplacement des journaux, message exact avec exemple, vérification du candidat et report dans la configuration.
+
 Le composant journalise `unconfigured_peer=0x...; ignored` lorsqu'un client BLE non configuré se connecte. Un autre appareil proche peut être candidat : **ne pas accepter automatiquement la première adresse**. Corréler la connexion avec l'appui explicite sur le + du contrôleur principal; renouveler l'observation en cas de doute et conserver les adresses privées.
 
 Renseigner l'adresse vérifiée localement dans `venmar_peer_address`, recompiler et mettre à jour le même pont sans effacer sa mémoire. Conserver son identité BLE et l'ordre des services pour réutiliser l'association enregistrée. Une nouvelle trame valide doit être reçue avant la synchronisation HA.

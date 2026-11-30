@@ -41,11 +41,29 @@ OFF annule la demande auxiliaire. Le contrôleur applique ensuite son mode norma
 
 Un état identique répété ne redémarre pas le compteur estimé. Le premier état non nul après une perte de liaison a un départ inconnu. Un redémarrage officiel de même durée peut donc être impossible à distinguer d'un rappel d'état. Voir les [règles d'état](docs/PROTOCOL.fr.md#état-et-temps-estimé).
 
+## Carte de pilotage Home Assistant
+
+![Carte Home Assistant Venmar réelle, recadrée pour exclure les informations personnelles du tableau de bord](docs/images/home-assistant-card.fr.jpg)
+
+Capture réelle de la carte HA, limitée aux commandes Venmar. Elle ne montre aucun identifiant d'entité, adresse réseau ou élément du tableau de bord domestique environnant.
+
+| Champ / commande | Fonction |
+| --- | --- |
+| État auxiliaire | Sélection OFF / 20 / 40 / 60 reçue du contrôleur, sans état optimiste du bouton |
+| Temps restant estimé | Minutes restantes approximatives, pas le compteur exact du contrôleur mural |
+| Repère de l'estimation | Explique si le départ vient d'une commande HA confirmée, d'un changement observé ou reste inconnu |
+| Connexion BLE | Indique si le contrôleur principal est connecté à l'ESP32 |
+| État synchronisé | Indique qu'un état valide a été reçu sur la connexion courante |
+| Dernière commande | Distingue demande en attente, retour conforme et échec |
+| Boutons OFF / 20 / 40 / 60 | Annulent le boost auxiliaire ou demandent une durée; OFF conserve l'alimentation et le fonctionnement normal du contrôleur |
+
+Copier la [carte française](examples/dashboard.fr.yaml) ou [anglaise](examples/dashboard.yaml), puis remplacer les identifiants d'exemple par ses propres entités.
+
 ## Démarrage
 
 1. Lire la [compatibilité et les problèmes connus](docs/COMPATIBILITY.md), notamment la limite de conservation des liens BLE en amont.
 2. Suivre le [guide d'installation et de jumelage](docs/INSTALL.fr.md).
-3. Copier [l'exemple ESPHome](examples/venmar-esp32.yaml), renseigner les secrets locaux et **l'adresse BLE de son propre contrôleur principal**.
+3. Copier [l'exemple ESPHome](examples/venmar-esp32.yaml), renseigner les secrets locaux et [trouver l'adresse BLE du contrôleur principal](docs/FIND_CONTROLLER.fr.md) à partir des connexions journalisées localement par le pont.
 4. Ajouter l'appareil par l'intégration ESPHome native de HA. Adapter la [carte française](examples/dashboard.fr.yaml) ou le [blueprint de présence](blueprints/presence.yaml).
 
 Il s'agit d'un **composant externe ESPHome**, pas d'une intégration HACS. La référence de départ est un ESP32 original (`esp32dev`), ESP-IDF et ESPHome **2026.11.1**. Les autres cartes et versions restent à tester; voir [les validations](CONTRIBUTING.md).
@@ -60,6 +78,16 @@ Il s'agit d'un **composant externe ESPHome**, pas d'une intégration HACS. La r�
 - [Historique des versions](CHANGELOG.md) · [Licence MIT](LICENSE)
 
 Le guide de première installation est une procédure de recherche, sans reproduction par un installateur indépendant à ce jour. La fiabilité prolongée sans intervention et une deuxième installation restent à vérifier. Aucun micrologiciel précompilé n'est fourni.
+
+## Projet « vibe codé » avec une IA agentique
+
+Ce projet est **« vibe codé »**, développé avec l'aide d'une IA agentique et des essais réels sur le matériel. Cette méthode ne change ni son caractère expérimental ni les limites des validations présentées.
+
+Une IA agentique peut aussi aider à l'installer et le configurer : lire les guides, adapter le YAML ESPHome, identifier le contrôleur dans les journaux locaux, valider/compiler et associer les entités HA. Le jumelage physique sur l'écran mural exige toujours une personne sur place. Vérifier la configuration proposée et conserver les vrais secrets et journaux domestiques non anonymisés en privé.
+
+Exemple de demande : *« Aide-moi à installer ce pont expérimental. Lis les guides d'installation EN/FR et les problèmes connus, vérifie mon matériel et ma version ESPHome, prépare une configuration avec des secrets locaux, guide-moi pour identifier l'adresse BLE du contrôleur principal et conserve mon contrôleur et mes télécommandes existants. »*
+
+**Les forks, pull requests et étoiles GitHub sont fortement appréciés !** Les rapports de compatibilité, correctifs reproductibles et améliorations de la documentation anglais/français sont particulièrement utiles. Voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Projets connexes et marques
 

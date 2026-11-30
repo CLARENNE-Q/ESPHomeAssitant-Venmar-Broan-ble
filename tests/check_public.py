@@ -3,6 +3,7 @@
 This helps review; it does not replace manual review of logs/photos or secrets.
 """
 from pathlib import Path
+import hashlib
 import re
 import subprocess
 import sys
@@ -10,6 +11,12 @@ import sys
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# Explicitly reviewed cropped screenshot; any change requires a new visual review.
+# Only the Venmar card is visible; no EXIF, network/household identifiers or sidebar.
+APPROVED_IMAGES = {
+    "docs/images/home-assistant-card.fr.jpg": "bad4f1a0f236b84f018255b8e3386709497c760cf4d29de309eef69be6b1c2eb",
+}
 
 
 class ExampleLoader(yaml.SafeLoader):
@@ -43,6 +50,11 @@ private_network = re.compile(
 mac = re.compile(r"\b(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b")
 for file in files:
     rel = file.relative_to(ROOT).as_posix()
+    if rel in APPROVED_IMAGES:
+        raw = file.read_bytes()
+        if not raw.startswith(b"\xff\xd8\xff") or hashlib.sha256(raw).hexdigest() != APPROVED_IMAGES[rel]:
+            errors.append(f"Screenshot changed; manual privacy review required: {rel}")
+        continue
     if file.name == "secrets.yaml" or file.suffix.lower() in {".log", ".csv", ".pcap", ".jsonl", ".bin", ".elf"}:
         errors.append(f"Private/build file must not be tracked: {rel}")
         continue

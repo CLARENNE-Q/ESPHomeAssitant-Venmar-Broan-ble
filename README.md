@@ -41,11 +41,29 @@ OFF ends the auxiliary request. The controller then applies its normal mode, suc
 
 An identical repeated state does not restart the estimated countdown. The first nonzero state after a lost connection has an unknown start time. A same-duration official restart may therefore be indistinguishable from a repeated status. See [state semantics](docs/PROTOCOL.md#state-and-estimated-time).
 
+## Home Assistant control card
+
+![Actual Home Assistant Venmar card, cropped to exclude personal dashboard information](docs/images/home-assistant-card.fr.jpg)
+
+Actual HA card with French labels; the screenshot is cropped to the Venmar controls only. No entity IDs, network addresses or surrounding household dashboard are included.
+
+| Card field / control | What it does |
+| --- | --- |
+| État auxiliaire | Received OFF / 20 / 40 / 60 selection; this is not an optimistic button state |
+| Temps restant estimé | Approximate remaining minutes, not the wall controller's exact countdown |
+| Repère de l'estimation | Explains whether the estimate comes from a confirmed HA request, an observed change, or an unknown start |
+| Connexion BLE | Shows whether the main controller is connected to the ESP32 |
+| État synchronisé | Confirms that a valid state has been received on the current connection |
+| Dernière commande | Distinguishes a pending request from a matching return or a failure |
+| OFF / 20 / 40 / 60 buttons | Cancel auxiliary boost or request the selected duration; OFF keeps mains power and normal controller operation |
+
+Use the [English card YAML](examples/dashboard.yaml) or [French card YAML](examples/dashboard.fr.yaml) and replace the example entity IDs with your own.
+
 ## Get started
 
 1. Check [compatibility and known issues](docs/COMPATIBILITY.md), especially the upstream bonding limitation.
 2. Follow the [installation and pairing guide](docs/INSTALL.md) ([français](docs/INSTALL.fr.md)).
-3. Copy [the ESPHome example](examples/venmar-esp32.yaml), replace local secrets and configure **your own main controller's BLE address**.
+3. Copy [the ESPHome example](examples/venmar-esp32.yaml), replace local secrets and [find your main controller's BLE address](docs/FIND_CONTROLLER.md) using the bridge's local connection logs.
 4. Add the device through HA's native ESPHome integration. Adapt the [dashboard](examples/dashboard.yaml) or [presence blueprint](blueprints/presence.yaml).
 
 This is an **ESPHome external component**, not a HACS integration. The baseline is an original ESP32 (`esp32dev`), ESP-IDF and ESPHome **2026.11.1**. Other boards and versions need testing. Follow [validation instructions](CONTRIBUTING.md) before changing versions.
@@ -60,6 +78,16 @@ This is an **ESPHome external component**, not a HACS integration. The baseline 
 - [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
 The first-time setup guide is a research procedure, not yet reproduced by an independent installer. Extended unattended reliability and compatibility with a second installation remain open work. No prebuilt firmware is supplied.
+
+## Vibe-coded, with agentic AI assistance
+
+This is a **vibe-coded project**, developed with agentic AI assistance and hands-on hardware testing. AI-assisted development does not change its experimental status or the evidence limits documented here.
+
+You can also use an agentic AI to help install and configure it: read the guides, adapt ESPHome YAML, identify the controller from local logs, validate/compile, and map the HA entities. Physical pairing on the wall controller still needs someone on site. Review the configuration and keep actual credentials and unredacted household logs private.
+
+Suggested starting request: *“Help me install this experimental bridge. Read its English/French installation guide and known issues first, verify my hardware and ESPHome version, prepare a configuration using local secrets, guide me through identifying the main controller's BLE address, and preserve my existing controller and remotes.”*
+
+**Forks, pull requests and GitHub stars are strongly appreciated!** Compatibility reports, reproducible fixes, and English/French documentation improvements are especially welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Related work and naming
 
