@@ -2,7 +2,7 @@
 
 [English](FIND_CONTROLLER.md) · [Installation](INSTALL.fr.md) · [Accueil](../README.fr.md)
 
-Fonction expérimentale de la version **0.2.0**. Une nouvelle installation n'a plus besoin de compiler une adresse dans le micrologiciel. L'ESP32 observe les **clients GATT entrants**, présente les candidats dans HA et enregistre uniquement celui que vous confirmez. Il ne scanne pas les annonces voisines, n'ouvre aucune connexion sortante et n'envoie aucune durée.
+Fonction expérimentale introduite en **0.2.0**, avec stockage compact en **0.2.1**. Une nouvelle installation n'a plus besoin de compiler une adresse dans le micrologiciel. L'ESP32 observe les **clients GATT entrants**, présente les candidats dans HA et enregistre uniquement celui que vous confirmez. Il ne scanne pas les annonces voisines, n'ouvre aucune connexion sortante et n'envoie aucune durée.
 
 Il faut l'adresse du **contrôleur mural principal**, pas celle du Wi-Fi/BLE de l'ESP32 ou d'une télécommande officielle. Le contrôleur se connecte comme client BLE : un scan téléphonique ne l'identifie pas nécessairement.
 
@@ -60,4 +60,4 @@ Les journaux INFO restent disponibles dans **ESPHome Device Builder → votre po
 
 Si la confirmation affiche **Storage error**, consulter l'erreur native dans les journaux locaux. `ESP_ERR_NVS_NOT_ENOUGH_SPACE` signifie que l'enregistrement ne tient pas, pas que le contrôleur a été changé. Le pont ne supprime aucune autre donnée pour libérer de l'espace. Conserver l'adresse YAML fonctionnelle et les associations pendant l'analyse. Le format compact réduit l'espace nécessaire sans garantir une écriture si la partition est épuisée. Voir la [documentation NVS Espressif](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32/api-reference/storage/nvs_flash.html).
 
-Le cycle de découverte et le format de stockage ont des tests automatisés. Le parcours sur carte vierge et la persistance lors de vrais redémarrages/OTA restent à reproduire sur le terrain; voir la [compatibilité](COMPATIBILITY.md).
+Sur l'installation initiale déjà jumelée, la découverte, l'enregistrement explicite avec relecture et la restauration après OTA/redémarrage ont été observés. L'adresse a été retirée du YAML avant cette OTA : elle a donc été restaurée depuis l'enregistrement. Le parcours sur carte vierge, une seconde installation et la fiabilité prolongée des reconnexions restent à reproduire; voir la [compatibilité](COMPATIBILITY.md).

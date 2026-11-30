@@ -11,7 +11,7 @@
 | ESP32 | Original dual-core ESP32 revision 3.1, ESPHome board `esp32dev`; exact retail board SKU not confirmed |
 | ESPHome | 2026.11.1 |
 | Framework | ESP-IDF 5.5.6 |
-| Prototype version | 0.1.1 command/state/estimate baseline; public 0.2.0 adds guided discovery, explicit peer confirmation and persistence (field validation pending) |
+| Prototype version | 0.1.1 command/state/estimate baseline; public 0.2.1 adds guided discovery, explicit peer confirmation and compact persistence (tested on the same already paired installation) |
 
 The manufacturer's [VBATHBTW page](https://broan-nutone.com/en-ca/accessory/vbathbtw) describes Bluetooth pairing with VTTOUCHW. This is a relevant control family, **not an independently verified model list for this component**. Branding alone does not establish compatibility. Other Venmar, Broan, NuTone or vänEE systems may use different controls or protocols.
 
@@ -61,8 +61,8 @@ La documentation ESPHome signale une limite ESP-IDF 5.5.6 lors de reconnexions r
 
 Reports should use the [compatibility issue template](../.github/ISSUE_TEMPLATE/compatibility.yml) and omit MAC addresses, network details, serial numbers and household activity logs.
 
-## Guided discovery 0.2.0 / Découverte guidée 0.2.0
+## Guided discovery 0.2.1 / Découverte guidée 0.2.1
 
-Portable tests cover incoming-client slots, corrupt/unrelated packets, valid-state evidence, disconnect/reconnect, stale evidence, expiry, clock rollover and the saved-record format. Both unconfigured and legacy YAML configurations are checked in CI. No hardware validation of the new discovery flow or preference restoration is claimed yet.
+Portable tests cover incoming-client slots, corrupt/unrelated packets, valid-state evidence, disconnect/reconnect, stale evidence, expiry, clock rollover and the saved-record format. Both unconfigured and legacy YAML configurations are checked in CI. On the original already bonded bridge, the main controller reconnected without another wall-menu + action, appeared as Candidate 1 and supplied valid state evidence. Explicit confirmation saved the address and closed discovery without changing the connection. After removing the YAML address and performing another OTA/reboot, the correct peer was restored from NVS. The initial blob format had failed with NVS_NOT_ENOUGH_SPACE; the compact uint64 format succeeded without any storage/bond cleanup. This does not validate a blank-board installation or extended reconnect reliability.
 
-Les tests portables couvrent candidats, trames corrompues/étrangères, état valide, déconnexion/reconnexion, expiration, débordement de l'horloge et format enregistré. Les configurations vierge et historique sont vérifiées en CI. Le nouveau parcours de découverte et la restauration réelle des préférences restent à valider sur matériel.
+Les tests portables couvrent candidats, trames corrompues/étrangères, état valide, déconnexion/reconnexion, expiration, débordement de l'horloge et format enregistré. Les configurations vierge et historique sont vérifiées en CI. Sur le pont initial déjà jumelé, reconnexion sans nouvel appui sur +, découverte du candidat, état valide puis sauvegarde explicite observés. Adresse retirée du YAML, puis restauration réelle du bon pair après OTA/redémarrage. Le blob initial était refusé pour manque d'espace NVS; le uint64 compact a réussi sans nettoyage des données ou des clés. Une installation vierge et la fiabilité prolongée restent à vérifier.

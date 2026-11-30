@@ -2,7 +2,7 @@
 
 [Français](FIND_CONTROLLER.fr.md) · [Installation](INSTALL.md) · [Home](../README.md)
 
-Experimental feature in **0.2.0**. A new installation no longer needs a controller address compiled into its firmware. The ESP32 observes **incoming GATT clients**, exposes candidates in HA, and saves only the candidate you explicitly confirm. It does not scan nearby advertisers, make outbound connections, or send duration commands.
+Experimental feature introduced in **0.2.0**, with compact storage in **0.2.1**. A new installation no longer needs a controller address compiled into its firmware. The ESP32 observes **incoming GATT clients**, exposes candidates in HA, and saves only the candidate you explicitly confirm. It does not scan nearby advertisers, make outbound connections, or send duration commands.
 
 The address belongs to the **main wall controller**, not the ESP32 Wi-Fi/BLE interface or an official remote. A phone scan does not necessarily identify it: the controller connects as a BLE client.
 
@@ -60,4 +60,4 @@ Local INFO logs remain available in **ESPHome Device Builder → your bridge →
 
 If confirmation reports **Storage error**, inspect the native error locally. `ESP_ERR_NVS_NOT_ENOUGH_SPACE` means the save could not fit; it does not mean the controller was changed. The bridge does not clear unrelated data to make room. Preserve the current working YAML address and bonds while investigating. The compact record reduces storage overhead but cannot guarantee success in an exhausted NVS partition. See [Espressif's NVS documentation](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32/api-reference/storage/nvs_flash.html).
 
-The lifecycle and record format have automated regressions. The complete blank-board workflow and persistence across real OTA/reboot still need field reproduction; see [compatibility](COMPATIBILITY.md).
+On the original, already paired installation, discovery, explicit saving/readback and restoration after OTA/reboot were observed. The address was removed from YAML before that OTA, so restoration used the saved record. The blank-board workflow, another installation and extended reconnect reliability still need reproduction; see [compatibility](COMPATIBILITY.md).
