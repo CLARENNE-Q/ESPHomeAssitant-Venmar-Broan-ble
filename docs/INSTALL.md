@@ -16,9 +16,7 @@ Copy [examples/venmar-esp32.yaml](../examples/venmar-esp32.yaml) into your ESPHo
 
 The example retrieves this repository's package and external component from `main`. For a reproducible deployment, set both `ref` values to the same reviewed commit SHA. Avoid updating a working device blindly when the experimental component changes.
 
-The main controller's **BLE** address is required; it is not the ESP32 Wi-Fi address, the ESP32 BLE address or an official remote's address. The included `0x020000000001` is only an illustrative placeholder. With it, real controller traffic will be ignored and commands refused.
-
-If the controller address is already known, put its twelve hexadecimal digits after `0x` in `venmar_peer_address`, without colons. Otherwise use the provisional discovery procedure below. No automatic trust or peer selection is performed.
+The **BLE address of the main wall controller** can now be discovered and explicitly saved from Home Assistant, without recompilation. The example starts unconfigured and refuses duration commands until a controller is confirmed. An optional YAML address remains supported for existing installations; see [discovery and persistence](FIND_CONTROLLER.md).
 
 Validate and compile using ESPHome, then install by USB on the **new bridge board**. Do not flash another working home device. Build regressions are included in the production headers; see [contribution checks](../CONTRIBUTING.md).
 
@@ -26,23 +24,20 @@ Validate and compile using ESPHome, then install by USB on the **new bridge boar
 
 This initial setup flow has not yet been reproduced independently from a completely unpaired board. Expect several minutes and use the logs to distinguish discovery, pairing and synchronization.
 
-1. Put the bridge near the main controller for the first setup and add its ESPHome device to HA. Open its ESPHome logs locally.
+1. Put the bridge near the main controller and add its ESPHome device to HA. Press **Venmar start discovery 3 minutes** to observe incoming clients. This does not permit new pairing or send a duration.
 2. In the HA device page, enable the disabled-by-default **Venmar allow pairing 3 minutes** entity, then press that button once. New pairing is permitted for three minutes; it closes automatically. It does not send a boost command.
 3. On the main wall controller, open Settings → Installation → Wireless connection (wording varies). Wait for the complete list; this took around 30 seconds or longer in the observed installation.
 4. Identify the **new** Override entry. Do not choose an existing remote. Touch its **+ once**, then wait rather than repeatedly pressing. Do not touch the removal × controls.
 5. Return to the home screen and allow at least one to two minutes for reconnection. A spinning icon or a temporarily returning + alone is not conclusive. Later reopen the wireless list to check the new entry and verify the existing entries remain paired.
+6. Follow [guided discovery in HA](FIND_CONTROLLER.md): wait for a candidate with a valid STATE, choose its numbered slot, then press **Venmar confirm controller**. The confirmed address is saved on the ESP32 without rebuilding. Restart only the discovery window if it expires before you finish.
 
 No long press on an official remote is needed: the ESP32 pairing button opens the emulator's window. Keep official remotes at rest while identifying the new entry.
 
-### If the controller address is not configured yet
+### Confirm the controller in Home Assistant
 
-Follow the illustrated-log walkthrough in [Find the main controller's BLE address](FIND_CONTROLLER.md). It shows where to open logs, the exact message to look for, how to verify the candidate, and how to configure it.
+Use [guided discovery](FIND_CONTROLLER.md) for the exact entities, required state evidence, persistence precedence and optional YAML fallback. Selecting a candidate alone does not change the active controller. Stop/expiry preserves the previous address and every BLE bond. Existing paired installations can observe their connected controller without another + action.
 
-The component logs an `unconfigured_peer=0x...; ignored` message when an unrecognized BLE client connects. A nearby device can also be a candidate: **do not trust the first address automatically**. Correlate the connection with the explicit + action on your main controller, repeat observation if ambiguous, and keep addresses private.
-
-Put the locally verified controller address in `venmar_peer_address`, rebuild and update the same bridge without erasing its flash. Keep its BLE identity and service order unchanged so that its stored association can be reused. A fresh valid received state is required before HA reports synchronization.
-
-This diagnostic logging is the only implementation addition made while packaging the previously tested prototype. It does not enable control of an unconfigured peer. The complete discovery-to-first-command flow still needs field reproduction.
+This is an experimental 0.2.0 addition. Automated lifecycle/configuration tests do not replace blank-board and reboot/OTA field validation.
 
 ## 3. Validate before enabling automations
 

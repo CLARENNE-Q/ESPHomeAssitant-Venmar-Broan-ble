@@ -7,8 +7,8 @@ or integration is required. / Cartes et intégration natives, sans HACS.
 
 - Copy `venmar-esp32.yaml` to your own ESPHome directory and follow [installation](../docs/INSTALL.md).
 - Copy `secrets.yaml.example` to a local `secrets.yaml` and replace all values.
-- Configure your own controller address; the reserved example address will not control a real device.
-- Copiez les fichiers chez vous et suivez le [guide français](../docs/INSTALL.fr.md). Les secrets et l'adresse fictive doivent être remplacés.
+- Discover and explicitly confirm your controller in HA; its address is saved on the ESP32 without recompilation. See [guided discovery](../docs/FIND_CONTROLLER.md).
+- Copiez les fichiers, remplacez les secrets et suivez le [guide français](../docs/INSTALL.fr.md). Le contrôleur se découvre et se confirme dans HA sans recompiler son adresse.
 
 ## Dashboard / Carte
 

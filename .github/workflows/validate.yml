@@ -13,6 +13,10 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I. tests/protocol_test.cpp -o /tmp/venmar-protocol
           /tmp/venmar-protocol
+      - name: Guided discovery lifecycle and peer record regressions
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I. tests/discovery_test.cpp -o /tmp/venmar-discovery
+          /tmp/venmar-discovery
       - name: Public-file hygiene and Markdown links
         run: python tests/check_public.py
       - name: Blueprint cancellation and confirmation guards
@@ -28,6 +32,8 @@ jobs:
           cache-dependency-path: tests/requirements.txt
       - run: pip install -r tests/requirements.txt
       - name: Validate local package
-        run: esphome config tests/compile.yaml
+        run: |
+          esphome config tests/compile.yaml
+          esphome config tests/legacy.yaml
       - name: Compile without connecting or flashing hardware
         run: esphome compile tests/compile.yaml

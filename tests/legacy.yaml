@@ -1,0 +1,7 @@
+# Validate backward compatibility with an explicitly configured YAML address.
+packages:
+  fixture: !include compile.yaml
+substitutions:
+  venmar_peer_address: "0x020000000001"
+venmar:
+  restore_peer: false

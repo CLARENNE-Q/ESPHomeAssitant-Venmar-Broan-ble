@@ -14,22 +14,40 @@ static void publish_number(sensor::Sensor *sensor, float value) {
   if (sensor != nullptr && (!sensor->has_state() ||
       (std::isnan(value) ? !std::isnan(sensor->state) : sensor->state != value))) sensor->publish_state(value);
 }
+static std::string address_label(uint64_t address) {
+  if (!Discovery::valid_address(address)) return "Not configured";
+  char text[15];
+  snprintf(text, sizeof(text), "0x%012llX", static_cast<unsigned long long>(address));
+  return text;
+}
+
+void VenmarCandidateSelect::control(size_t index) {
+  if (parent_ != nullptr) parent_->select_candidate(index);
+}
 
 bool VenmarHub::is_peer_(const uint8_t *address) const {
   return esp32_ble::ble_addr_to_uint64(address) == peer_address_;
 }
 void VenmarHub::setup() {
-  ESP_LOGI(TAG, "V1 0.1.1; protocol/state/estimate compile-time regressions passed; no startup command");
+  peer_preference_ = global_preferences->make_preference<uint64_t>(0x564D0201);
+  if (peer_preference_.load(&saved_peer_) && restore_peer_ && saved_peer_address(saved_peer_) != 0)
+    peer_address_ = saved_peer_address(saved_peer_);
+  ESP_LOGI(TAG, "0.2.0 experimental; guided incoming-client discovery; no startup command");
+  if (candidate_select_ != nullptr) candidate_select_->publish_state(size_t{0});
   publish_();
 }
 void VenmarHub::dump_config() {
-  ESP_LOGCONFIG(TAG, "Venmar auxiliary bridge 0.1.1; peer=%012llX enabled=%u active=%u conn=%d",
+  ESP_LOGCONFIG(TAG, "Venmar auxiliary bridge 0.2.0; peer=%012llX enabled=%u active=%u conn=%d",
                 static_cast<unsigned long long>(peer_address_), enabled_, active_, static_cast<int>(target_conn_));
   ESP_LOGCONFIG(TAG, "FFE4=%u FFE9=%u CCCD=%u observed=0x%04X; transport=direct; no automatic retry",
                 ffe4_handle_, ffe9_handle_, cccd_handle_, cccd_);
 }
 void VenmarHub::loop() {
   const uint32_t now = millis();
+  if (discovery_.tick(now)) {
+    discovery_status_ = "Expired; controller unchanged";
+    publish_due_ = true;
+  }
   if (enabled_ && !active_ && server_->is_running()) {
     active_ = true;
     server_->set_advertising_required(true);
@@ -43,6 +61,90 @@ void VenmarHub::loop() {
   }
   if (publish_due_ || static_cast<uint32_t>(now - last_publish_ms_) >= 1000) publish_();
 }
+void VenmarHub::start_discovery() {
+  if (!enabled_ || !active_ || !server_->is_running()) {
+    discovery_status_ = "Refused: BLE link disabled or not ready";
+  } else {
+    discovery_.start(millis());
+    discovery_status_ = "Observing for 3 min; waiting for fresh STATE";
+  }
+  publish_due_ = true;
+}
+void VenmarHub::stop_discovery() {
+  discovery_.stop();
+  discovery_status_ = "Stopped; controller unchanged";
+  publish_due_ = true;
+}
+void VenmarHub::select_candidate(size_t index) {
+  if (!discovery_.select(index, millis()))
+    discovery_status_ = "Selection refused: start discovery and choose an observed slot";
+  else
+    discovery_status_ = index == 0 ? "No candidate selected" : "Selected; verify candidate then press Confirm controller";
+  publish_due_ = true;
+}
+bool VenmarHub::confirm_candidate() {
+  const auto *candidate = discovery_.confirmable(millis());
+  if (!enabled_ || !active_ || !restore_peer_ || candidate == nullptr || state_.pending) {
+    discovery_status_ = !restore_peer_ ? "Refused: restore_peer is disabled in YAML" : state_.pending ?
+        "Refused: a duration command is pending" : "Refused: need active discovery, selected connected candidate and fresh STATE";
+    publish_due_ = true;
+    return false;
+  }
+  const auto address = candidate->address;
+  const auto conn = candidate->conn;
+  const uint64_t record = saved_peer_record(address);
+  // Commit before changing the trusted runtime peer. Restore the previous queued
+  // preference if a flash commit fails, so a later sync cannot adopt the candidate.
+  if (record != saved_peer_ && (!peer_preference_.save(&record) || !global_preferences->sync())) {
+    peer_preference_.save(&saved_peer_);
+    global_preferences->sync();
+    discovery_status_ = "Storage error; controller unchanged; check logs before reboot";
+    publish_due_ = true;
+    return false;
+  }
+  saved_peer_ = record;
+  if (address != peer_address_ || target_conn_ != conn) {
+    if (target_conn_ >= 0 && target_conn_ != conn)
+      esp_ble_gatts_close(server_->get_gatts_if(), static_cast<uint16_t>(target_conn_));
+    peer_address_ = address;
+    target_conn_ = conn;
+    cccd_ = 0;
+    connections_++;
+    state_ = protocol::State{};  // Do not carry another controller's history.
+    state_.connect();
+    estimate_.reset();
+    set_command_status_("Controleur confirme; attente etat frais; aucune commande envoyee");
+  }
+  discovery_.stop();
+  discovery_status_ = "Controller saved; no duration sent";
+  publish_due_ = true;
+  ESP_LOGI(TAG, "controller_confirmed peer=%012llX; saved; no_duration_sent", static_cast<unsigned long long>(peer_address_));
+  return true;
+}
+void VenmarHub::publish_discovery_() {
+  const bool observing = discovery_.active(last_publish_ms_);
+  if (discovery_active_sensor_ != nullptr) discovery_active_sensor_->publish_state(observing);
+  publish_text(controller_address_sensor_, address_label(peer_address_));
+  publish_text(discovery_status_sensor_, discovery_status_);
+  if (candidate_select_ != nullptr && (!candidate_select_->has_state() ||
+      candidate_select_->active_index().value() != discovery_.selected()))
+    candidate_select_->publish_state(discovery_.selected());
+  std::string candidates;
+  if (observing) {
+    size_t index = 0;
+    for (const auto &candidate : discovery_.candidates()) {
+      index++;
+      if (candidate.address == 0) continue;
+      if (!candidates.empty()) candidates += "; ";
+      candidates += std::to_string(index) + ": " + address_label(candidate.address) + " (";
+      candidates += candidate.conn < 0 ? "disconnected" : !candidate.verified ? "waiting STATE" :
+          static_cast<uint32_t>(last_publish_ms_ - candidate.state_ms) > Discovery::FRESH_MS ? "stale STATE" :
+          "STATE " + label(candidate.minutes);
+      candidates += ")";
+    }
+  }
+  publish_text(discovery_candidates_sensor_, candidates.empty() ? "None" : candidates);
+}
 void VenmarHub::set_command_status_(const std::string &status) {
   command_status_ = status;
   publish_due_ = true;
@@ -50,6 +152,8 @@ void VenmarHub::set_command_status_(const std::string &status) {
 void VenmarHub::set_enabled(bool enabled) {
   enabled_ = enabled;
   if (!enabled) {
+    discovery_.stop();
+    discovery_status_ = "Stopped: link disabled";
     active_ = false;
     server_->set_advertising_required(false);
     ble_->advertising_stop();
@@ -147,8 +251,11 @@ void VenmarHub::publish_() {
                !synchronized ? "Inconnu" : label(state_.minutes));
   publish_text(last_state_sensor_, state_.have_last ? label(state_.last_minutes) : "Inconnu");
   publish_text(command_status_sensor_, command_status_);
+  publish_discovery_();
 }
 void VenmarHub::ble_before_disabled_event_handler() {
+  discovery_.disconnect_all();
+  discovery_status_ = "Stopped: Bluetooth unavailable";
   active_ = false;
   target_conn_ = -1;
   state_.disconnect();
@@ -175,8 +282,12 @@ void VenmarHub::gatts_event_handler(esp_gatts_cb_event_t event, esp_gatt_if_t ga
         cccd_handle_ = param->add_char_descr.attr_handle;
       break;
     case ESP_GATTS_CONNECT_EVT:
+      if (param->connect.link_role == 1 &&
+          !discovery_.connect(esp32_ble::ble_addr_to_uint64(param->connect.remote_bda), param->connect.conn_id)) {
+        discovery_status_ = "Candidate table full; restart discovery after clients disconnect";
+      }
       if (param->connect.link_role == 1 && !is_peer_(param->connect.remote_bda)) {
-        ESP_LOGI(TAG, "unconfigured_peer=0x%012llX; ignored; verify locally before configuring",
+        ESP_LOGI(TAG, "unconfigured_peer=0x%012llX; commands blocked; verify locally before confirming",
                  static_cast<unsigned long long>(esp32_ble::ble_addr_to_uint64(param->connect.remote_bda)));
       }
       if (param->connect.link_role != 1 || !is_peer_(param->connect.remote_bda)) break;
@@ -193,6 +304,7 @@ void VenmarHub::gatts_event_handler(esp_gatts_cb_event_t event, esp_gatt_if_t ga
       ESP_LOGI(TAG, "target_connected conn=%d; waiting_for_fresh_state; no_duration_sent", static_cast<int>(target_conn_));
       break;
     case ESP_GATTS_DISCONNECT_EVT:
+      discovery_.disconnect(esp32_ble::ble_addr_to_uint64(param->disconnect.remote_bda), param->disconnect.conn_id);
       // Proxy client disconnects must not invalidate the Venmar state.
       if (target_conn_ != param->disconnect.conn_id || !is_peer_(param->disconnect.remote_bda)) break;
       ESP_LOGW(TAG, "target_disconnected conn=%d reason=0x%X; state_invalidated; no_retry",
@@ -205,6 +317,8 @@ void VenmarHub::gatts_event_handler(esp_gatts_cb_event_t event, esp_gatt_if_t ga
       break;
     case ESP_GATTS_WRITE_EVT: {
       const auto &write = param->write;
+      if (enabled_ && write.handle == ffe9_handle_ && write.offset == 0 && !write.is_prep)
+        discovery_.observe(esp32_ble::ble_addr_to_uint64(write.bda), write.conn_id, write.value, write.len, millis());
       if (!enabled_ || target_conn_ != write.conn_id || !is_peer_(write.bda)) break;
       if (write.handle == cccd_handle_ && write.len == 2 && write.offset == 0 && !write.is_prep)
         cccd_ = static_cast<uint16_t>(write.value[0]) | (static_cast<uint16_t>(write.value[1]) << 8);

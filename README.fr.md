@@ -14,6 +14,7 @@
 - Aucun poussoir supplémentaire à piles ni télécommande dédiée à sacrifier. Les télécommandes conservées gardent leurs propres piles.
 - Commande locale par l'intégration ESPHome native de Home Assistant et BLE; aucun nuage du fabricant dans le chemin de commande.
 - Sélection auxiliaire reçue, connexion, synchronisation, résultat de commande et temps restant estimé disponibles dans HA.
+- Découverte guidée du contrôleur dans HA, confirmation explicite et adresse enregistrée sans recompilation (expérimental 0.2.0).
 
 ```mermaid
 flowchart LR
@@ -63,7 +64,7 @@ Copier la [carte française](examples/dashboard.fr.yaml) ou [anglaise](examples/
 
 1. Lire la [compatibilité et les problèmes connus](docs/COMPATIBILITY.md), notamment la limite de conservation des liens BLE en amont.
 2. Suivre le [guide d'installation et de jumelage](docs/INSTALL.fr.md).
-3. Copier [l'exemple ESPHome](examples/venmar-esp32.yaml), renseigner les secrets locaux et [trouver l'adresse BLE du contrôleur principal](docs/FIND_CONTROLLER.fr.md) à partir des connexions journalisées localement par le pont.
+3. Copier [l'exemple ESPHome](examples/venmar-esp32.yaml), renseigner les secrets locaux et [découvrir et confirmer le contrôleur dans HA](docs/FIND_CONTROLLER.fr.md). Aucune adresse de contrôleur n'est à compiler dans une nouvelle installation.
 4. Ajouter l'appareil par l'intégration ESPHome native de HA. Adapter la [carte française](examples/dashboard.fr.yaml) ou le [blueprint de présence](blueprints/presence.yaml).
 
 Il s'agit d'un **composant externe ESPHome**, pas d'une intégration HACS. La référence de départ est un ESP32 original (`esp32dev`), ESP-IDF et ESPHome **2026.11.1**. Les autres cartes et versions restent à tester; voir [les validations](CONTRIBUTING.md).

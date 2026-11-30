@@ -1,7 +1,6 @@
 # Copy into your ESPHome config directory; read docs/INSTALL.md first.
-# 0x020000000001 is an illustrative placeholder, NOT a working controller.
-substitutions:
-  venmar_peer_address: "0x020000000001"
+# Discover and explicitly confirm the main controller from Home Assistant.
+# No BLE address needs to be compiled into a new installation.
 
 esphome:
   name: venmar-ble

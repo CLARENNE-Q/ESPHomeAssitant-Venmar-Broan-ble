@@ -1,4 +1,9 @@
 # Experimental auxiliary bridge. Preserve service/characteristic order after pairing.
+substitutions:
+  # Optional fallback for existing installations. A controller explicitly saved
+  # through guided discovery takes precedence; 0 leaves control unconfigured.
+  venmar_peer_address: "0x0"
+
 esphome:
   on_boot:
     priority: 900
@@ -38,6 +43,20 @@ venmar:
   ble_id: venmar_ble_stack
   server_id: venmar_ble_server
   peer_address: ${venmar_peer_address}
+  candidate:
+    name: "Venmar discovery candidate"
+  discovery_active:
+    name: "Venmar discovery active"
+    entity_category: diagnostic
+  controller_address:
+    name: "Venmar controller address"
+    entity_category: diagnostic
+  discovery_candidates:
+    name: "Venmar discovery candidates"
+    entity_category: diagnostic
+  discovery_status:
+    name: "Venmar discovery status"
+    entity_category: diagnostic
   connected:
     name: "Venmar connection"
     entity_category: diagnostic
@@ -87,6 +106,21 @@ switch:
       - lambda: id(venmar_hub).set_enabled(false);
 
 button:
+  - platform: template
+    name: "Venmar start discovery 3 minutes"
+    entity_category: config
+    on_press:
+      - lambda: id(venmar_hub).start_discovery();
+  - platform: template
+    name: "Venmar stop discovery"
+    entity_category: config
+    on_press:
+      - lambda: id(venmar_hub).stop_discovery();
+  - platform: template
+    name: "Venmar confirm controller"
+    entity_category: config
+    on_press:
+      - lambda: id(venmar_hub).confirm_candidate();
   - platform: template
     name: "Venmar 20 minutes"
     on_press:

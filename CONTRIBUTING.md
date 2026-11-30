@@ -10,13 +10,16 @@ python tests/check_public.py
 python tests/blueprint_test.py
 g++ -std=c++17 -Wall -Wextra -Werror -I. tests/protocol_test.cpp -o /tmp/venmar-protocol
 /tmp/venmar-protocol
+g++ -std=c++17 -Wall -Wextra -Werror -I. tests/discovery_test.cpp -o /tmp/venmar-discovery
+/tmp/venmar-discovery
 esphome config tests/compile.yaml
+esphome config tests/legacy.yaml
 esphome compile tests/compile.yaml
 ```
 
-These checks never flash a device. The local compile fixture uses a reserved illustrative address and nonfunctional test credentials. The firmware CI builds the public package, not a personal node configuration.
+These checks never flash a device. The main fixture starts with no controller; a second fixture validates the legacy YAML fallback using a reserved illustrative address. Both use nonfunctional test credentials. The firmware CI builds the public package, not a personal node configuration.
 
-Ces contrôles ne flashent aucun appareil. Le fichier de compilation emploie une adresse illustrative et des identifiants de test non fonctionnels. La CI compile le package public, pas une configuration personnelle.
+Ces contrôles ne flashent aucun appareil. Le fichier principal démarre sans contrôleur; un second valide le réglage YAML historique avec une adresse illustrative. Les identifiants sont fictifs. La CI compile le package public, pas une configuration personnelle.
 
 ## Field report / Rapport de terrain
 

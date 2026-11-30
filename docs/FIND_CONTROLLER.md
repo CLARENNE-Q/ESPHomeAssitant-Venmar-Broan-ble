@@ -1,33 +1,61 @@
-# Find the main controller's BLE address
+# Find and save the main controller from Home Assistant
 
 [Français](FIND_CONTROLLER.fr.md) · [Installation](INSTALL.md) · [Home](../README.md)
 
-The address belongs to the **main wall controller**, not the ESP32 Wi-Fi interface, the ESP32 BLE interface or an official auxiliary remote. In this design the wall controller is the BLE client connecting to the ESP32 server. It may not advertise in a way that a phone scan can identify, so seeing a nearby Bluetooth device is not enough.
+Experimental feature in **0.2.0**. A new installation no longer needs a controller address compiled into its firmware. The ESP32 observes **incoming GATT clients**, exposes candidates in HA, and saves only the candidate you explicitly confirm. It does not scan nearby advertisers, make outbound connections, or send duration commands.
 
-## Use the bridge's local connection log
+The address belongs to the **main wall controller**, not the ESP32 Wi-Fi/BLE interface or an official remote. A phone scan does not necessarily identify it: the controller connects as a BLE client.
 
-1. Prepare and flash the public ESPHome example on a new bridge board. If you do not already know the controller address, temporarily keep the illustrative `venmar_peer_address: "0x020000000001"`. Actual controller traffic is ignored while that placeholder is configured.
-2. Open **ESPHome Device Builder → your bridge → Logs**, or run `esphome logs your-bridge.yaml` against your own configuration. The example's INFO log level is sufficient. An agent with authorized access to these local logs can help interpret them; do not publish the raw address.
-3. Open the bridge's three-minute pairing window, then open the main controller's wireless-connection menu as described in [installation](INSTALL.md#2-discover-and-pair-the-new-auxiliary). Wait for the new Override entry and press **its + once**. Keep existing official remotes at rest and do not remove their entries.
-4. Watch for a connecting client logged at the same time. For illustration only:
+## Guided discovery
 
-   ```text
-   [I][venmar]: unconfigured_peer=0x020000000002; ignored; verify locally before configuring
-   ```
+Open **Settings → Devices & services → ESPHome → your bridge** in HA.
 
-   The example value above is fictitious. The twelve digits after `0x` in **your own** correlated log are the candidate controller address. `ignored` is expected before you configure the real peer.
-5. Verify the candidate against the deliberate action on the **main controller**. Other nearby clients can connect too. If several addresses appear or timing is ambiguous, collect another controlled connection observation; do not pick the first address or a phone scan result blindly.
-6. Put the locally verified value into your configuration, preserving all twelve hex digits:
+| Entity | Purpose |
+| --- | --- |
+| Venmar start discovery 3 minutes | Open observation; does not enable new pairing |
+| Venmar discovery active | Show whether the window is open |
+| Venmar discovery candidates | Numbered slots, local addresses and state evidence |
+| Venmar discovery candidate | Choose None or Candidate 1–4; choosing alone changes nothing |
+| Venmar confirm controller | Save the selected, connected candidate after valid state evidence |
+| Venmar controller address | Controller currently trusted for commands |
+| Venmar discovery status | Observation, refusal, expiry or save result |
+| Venmar stop discovery | End observation and clear selection; keep the current controller |
 
-   ```yaml
-   substitutions:
-     venmar_peer_address: "0x020000000002" # fictitious example: replace locally
-   ```
+1. Press **Venmar start discovery 3 minutes**. Existing installations keep their controller and connection. An already connected client appears without disconnecting it, but a new state must arrive during this window.
+2. For a **new, unpaired bridge only**, enable the disabled-by-default **Venmar allow pairing 3 minutes** entity and press it once. On the main controller open Wireless connection, wait for the list, then touch the **new** Override entry's **+ once**. Keep the existing official associations untouched. Discovery and permission for new pairing are separate windows; restart discovery if the menu takes too long.
+3. Return the wall controller to its home screen and allow one to two minutes or more. In HA, wait for a candidate showing **STATE OFF**, **STATE 20 min**, **STATE 40 min** or **STATE 60 min**. `waiting STATE`, `stale STATE` and `disconnected` cannot be confirmed. A wall-menu checkmark alone is insufficient.
+4. Correlate the candidate with your deliberate action on the main controller. Choose its numbered slot in **Venmar discovery candidate**, then press **Venmar confirm controller** once. Never choose a device only because it is nearby. Protocol evidence is not manufacturer authentication.
+5. Check **Controller saved; no duration sent** and **Venmar controller address**. The window closes and selection returns to None. No rebuild or reboot is required. A newly selected peer waits for another fresh state before synchronization; confirming the current peer keeps its live state.
+6. Validate connection, synchronization and one duration's matching return according to [installation](INSTALL.md#3-validate-before-enabling-automations).
 
-   Use no colons and no spaces. Do not copy this documentation's address.
-7. Validate, rebuild and update the **same bridge** without erasing flash, changing its BLE identity or reordering its GATT characteristics. Wait for the wall controller to reconnect; one to two minutes or more may be needed.
-8. Check that **Venmar connection** and **Venmar synchronized** are on and that fresh valid controller states appear. Then test one duration request and its matching return. A checkmark in the wall menu alone does not validate address selection or command delivery.
+Confirmation requires an active window, an explicitly selected connected slot, and a checksum-valid OFF/20/40/60 STATE received on FFE9 during this window and no more than 120 seconds ago. Invalid packets, response 41 and unrelated connections cannot qualify a candidate. Confirmation is also refused while a duration command is pending or persistent selection is disabled.
 
-If no candidate appears, verify the pairing window and advertised service FFE0, let the wall menu finish discovery, and inspect the [known reconnect limitation](COMPATIBILITY.md#known-issues). Do not guess an address or delete the existing official associations.
+Four slots are available and never silently reassigned during a window. Restart discovery if the table fills. Stop/expiry keeps the previous controller and stored address. A confirmed replacement is saved before activation; a storage error retains the runtime controller and reports failure. Discovery never erases BLE bonds, restores a candidate selection after reboot, or queues/replays a duration.
 
-This procedure uses the public component's ignored-peer diagnostic. The complete fresh-board discovery/association flow still needs independent field reproduction; finding a candidate is an observation, not automatic authentication or proof of compatibility.
+## Persistence and manual fallback
+
+A confirmed address is saved in ESPHome preferences on the **same ESP32**, survives reboot/OTA without flash erase, and takes precedence over `venmar_peer_address`. Existing YAML-only installations continue to work; YAML addresses are not automatically saved as confirmations.
+
+If the address is already known, the optional manual fallback remains available:
+
+```yaml
+substitutions:
+  venmar_peer_address: "0x020000000002" # fictitious: replace locally
+```
+
+Use twelve hex digits after `0x`, without colons. The default `0x0` means unconfigured. To deliberately pin the YAML fallback and ignore a stored choice, add:
+
+```yaml
+venmar:
+  restore_peer: false
+```
+
+This refuses guided confirmation while preserving the saved record and bonds. Restore `true` to use the saved choice again. Do not erase all preferences or official associations.
+
+## Troubleshooting and evidence limits
+
+Verify power, **Venmar link enabled**, and allow time for the wall controller to reconnect. Existing bonds normally need no new + action. New bridges need the separate short pairing window. Preserve FFE0 and the FFE9/FFE4 ordering. See the [upstream reconnect limitation](COMPATIBILITY.md#known-issues); discovery does not fix it.
+
+Local INFO logs remain available in **ESPHome Device Builder → your bridge → Logs** or `esphome logs your-bridge.yaml`. Unknown clients are logged as `unconfigured_peer=0x...; commands blocked`. Actual addresses and unredacted discovery entities should stay private.
+
+The lifecycle and record format have automated regressions. The complete blank-board workflow and persistence across real OTA/reboot still need field reproduction; see [compatibility](COMPATIBILITY.md).

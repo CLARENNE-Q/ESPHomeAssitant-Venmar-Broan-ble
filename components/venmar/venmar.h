@@ -2,17 +2,29 @@
 
 #include "protocol.h"
 #include "estimate.h"
+#include "discovery.h"
 #include "esphome/core/component.h"
+#include "esphome/core/preferences.h"
 #include "esphome/components/esp32_ble/ble.h"
 #include "esphome/components/esp32_ble_server/ble_server.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/sensor/sensor.h"
+#include "esphome/components/select/select.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include <esp_gap_ble_api.h>
 #include <esp_gatts_api.h>
 #include <string>
 
 namespace esphome::venmar {
+
+class VenmarHub;
+class VenmarCandidateSelect : public select::Select {
+ public:
+  void set_parent(VenmarHub *parent) { parent_ = parent; }
+ protected:
+  void control(size_t index) override;
+  VenmarHub *parent_{nullptr};
+};
 
 class VenmarHub : public Component {
  public:
@@ -23,6 +35,16 @@ class VenmarHub : public Component {
   void set_ble(esp32_ble::ESP32BLE *ble) { ble_ = ble; }
   void set_server(esp32_ble_server::BLEServer *server) { server_ = server; }
   void set_peer_address(uint64_t address) { peer_address_ = address; }
+  void set_restore_peer(bool value) { restore_peer_ = value; }
+  void start_discovery();
+  void stop_discovery();
+  void select_candidate(size_t index);
+  bool confirm_candidate();
+  void set_candidate_select(VenmarCandidateSelect *value) { candidate_select_ = value; }
+  void set_discovery_active_sensor(binary_sensor::BinarySensor *value) { discovery_active_sensor_ = value; }
+  void set_controller_address_sensor(text_sensor::TextSensor *value) { controller_address_sensor_ = value; }
+  void set_discovery_candidates_sensor(text_sensor::TextSensor *value) { discovery_candidates_sensor_ = value; }
+  void set_discovery_status_sensor(text_sensor::TextSensor *value) { discovery_status_sensor_ = value; }
   void set_enabled(bool enabled);
   bool is_enabled() const { return enabled_; }
   bool request_duration(int minutes);
@@ -49,9 +71,19 @@ class VenmarHub : public Component {
   void publish_();
   void receive_(const uint8_t *data, size_t size);
   void set_command_status_(const std::string &status);
+  void publish_discovery_();
   esp32_ble::ESP32BLE *ble_{nullptr};
   esp32_ble_server::BLEServer *server_{nullptr};
   uint64_t peer_address_{0};
+  bool restore_peer_{true};
+  ESPPreferenceObject peer_preference_;
+  uint64_t saved_peer_{0};
+  Discovery discovery_;
+  VenmarCandidateSelect *candidate_select_{nullptr};
+  binary_sensor::BinarySensor *discovery_active_sensor_{nullptr};
+  text_sensor::TextSensor *controller_address_sensor_{nullptr}, *discovery_candidates_sensor_{nullptr};
+  text_sensor::TextSensor *discovery_status_sensor_{nullptr};
+  std::string discovery_status_{"Idle"};
   int32_t target_conn_{-1};
   uint16_t ffe4_handle_{0xFFFF}, ffe9_handle_{0xFFFF}, ffe4_service_{0xFFFF}, cccd_handle_{0xFFFF}, cccd_{0};
   bool enabled_{true}, active_{false}, publish_due_{true};

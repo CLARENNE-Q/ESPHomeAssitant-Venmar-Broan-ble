@@ -6,16 +6,17 @@ No duration command is sent at boot, reconnect, or on a received state.
 
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import binary_sensor, esp32_ble, esp32_ble_server, sensor, text_sensor
+from esphome.components import binary_sensor, esp32_ble, esp32_ble_server, select, sensor, text_sensor
 from esphome.const import CONF_ID
 
 DEPENDENCIES = ["esp32_ble", "esp32_ble_server"]
-AUTO_LOAD = ["binary_sensor", "sensor", "text_sensor"]
+AUTO_LOAD = ["binary_sensor", "select", "sensor", "text_sensor"]
 CODEOWNERS = []
 venmar_ns = cg.esphome_ns.namespace("venmar")
 VenmarHub = venmar_ns.class_("VenmarHub", cg.Component)
+VenmarCandidateSelect = venmar_ns.class_("VenmarCandidateSelect", select.Select)
 
-BINARY = {"connected": "connectivity", "synchronized": None, "recent_state": None}
+BINARY = {"connected": "connectivity", "synchronized": None, "recent_state": None, "discovery_active": None}
 NUMERIC = {
     "selected_minutes": {"unit_of_measurement": "min", "accuracy_decimals": 0},
     "remaining_minutes": {"unit_of_measurement": "min", "accuracy_decimals": 0, "device_class": "duration"},
@@ -23,14 +24,24 @@ NUMERIC = {
     "invalid_frames": {"accuracy_decimals": 0},
     "connections": {"accuracy_decimals": 0},
 }
-TEXT = ("state", "last_state", "command_status", "raw_packet", "estimate_status")
+TEXT = ("state", "last_state", "command_status", "raw_packet", "estimate_status",
+        "controller_address", "discovery_candidates", "discovery_status")
+
+
+def peer_address(value):
+    value = cv.hex_uint64_t(value)
+    if value >= 0xFFFFFFFFFFFF:
+        raise cv.Invalid("peer_address must be a 48-bit BLE address, or 0 for guided discovery")
+    return value
 
 CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(VenmarHub),
         cv.Required("ble_id"): cv.use_id(esp32_ble.ESP32BLE),
         cv.Required("server_id"): cv.use_id(esp32_ble_server.BLEServer),
-        cv.Required("peer_address"): cv.hex_uint64_t,
+        cv.Optional("peer_address", default=0): peer_address,
+        cv.Optional("restore_peer", default=True): cv.boolean,
+        cv.Optional("candidate"): select.select_schema(VenmarCandidateSelect, entity_category="config"),
         **{
             cv.Optional(key): binary_sensor.binary_sensor_schema(**({"device_class": value} if value else {}))
             for key, value in BINARY.items()
@@ -49,6 +60,11 @@ async def to_code(config):
     cg.add(var.set_ble(ble))
     cg.add(var.set_server(server))
     cg.add(var.set_peer_address(config["peer_address"]))
+    cg.add(var.set_restore_peer(config["restore_peer"]))
+    if "candidate" in config:
+        entity = await select.new_select(config["candidate"], options=["None", "Candidate 1", "Candidate 2", "Candidate 3", "Candidate 4"])
+        cg.add(entity.set_parent(var))
+        cg.add(var.set_candidate_select(entity))
     # Registration reserves ESPHome callback slots; never replace native callbacks.
     esp32_ble.register_gatts_event_handler(ble, var)
     esp32_ble.register_gap_event_handler(ble, var)

@@ -11,7 +11,7 @@
 | ESP32 | Original dual-core ESP32 revision 3.1, ESPHome board `esp32dev`; exact retail board SKU not confirmed |
 | ESPHome | 2026.11.1 |
 | Framework | ESP-IDF 5.5.6 |
-| Prototype version | 0.1.1; public packaging adds ignored-peer diagnostic logging, not command logic changes |
+| Prototype version | 0.1.1 command/state/estimate baseline; public 0.2.0 adds guided discovery, explicit peer confirmation and persistence (field validation pending) |
 
 The manufacturer's [VBATHBTW page](https://broan-nutone.com/en-ca/accessory/vbathbtw) describes Bluetooth pairing with VTTOUCHW. This is a relevant control family, **not an independently verified model list for this component**. Branding alone does not establish compatibility. Other Venmar, Broan, NuTone or vänEE systems may use different controls or protocols.
 
@@ -43,7 +43,7 @@ Le cycle complet d'une heure du nouvel automatisme de présence n'était pas enc
 1. **Upstream bonding/reconnect limitation.** ESPHome's [BLE Server documentation](https://esphome.io/components/esp32_ble_server/#ble-security) identifies an ESP-IDF 5.5.6 issue affecting repeated bonded reconnections after boot ([upstream issue](https://github.com/espressif/esp-idf/issues/19286)). Its effect on every Venmar exchange here has not been isolated. A successful reconnect test does not prove repeated reconnect reliability. Rebooting the bridge or opening its short pairing window are documented upstream recovery options; this project does not erase bonds or silently reopen pairing.
 2. **Pairing is slow.** Menu discovery can take 30 seconds or more, reconnecting more than a minute. A brief + or spinner is not a functional verdict.
 3. **Direct notification transport is experimental.** The prototype sent FFE4 notifications through ESP-IDF even when a CCCD subscription was not observed. This is not a general-purpose compliant GATT transport and is not claimed compatible with all clients.
-4. **First-time installation still needs independent reproduction.** Public diagnostic logging supports identifying a local candidate, but the whole new-board flow has not been field-verified independently.
+4. **First-time installation still needs independent reproduction.** Guided HA discovery supports observing and explicitly confirming a local candidate, but the whole new-board flow has not been field-verified independently.
 5. **Estimated time has ambiguity.** Repeated identical official selections and reconnects can leave the cycle start unknown; see [protocol semantics](PROTOCOL.md#state-and-estimated-time).
 6. **No full controller replacement.** Exact countdown, humidity values, speed settings, automatic humidity sensing and full controller modes are outside the implemented interface.
 
@@ -60,3 +60,9 @@ La documentation ESPHome signale une limite ESP-IDF 5.5.6 lors de reconnexions r
 - Compilation and hardware tests on additional ESP32/ESPHome versions before widening the matrix.
 
 Reports should use the [compatibility issue template](../.github/ISSUE_TEMPLATE/compatibility.yml) and omit MAC addresses, network details, serial numbers and household activity logs.
+
+## Guided discovery 0.2.0 / Découverte guidée 0.2.0
+
+Portable tests cover incoming-client slots, corrupt/unrelated packets, valid-state evidence, disconnect/reconnect, stale evidence, expiry, clock rollover and the saved-record format. Both unconfigured and legacy YAML configurations are checked in CI. No hardware validation of the new discovery flow or preference restoration is claimed yet.
+
+Les tests portables couvrent candidats, trames corrompues/étrangères, état valide, déconnexion/reconnexion, expiration, débordement de l'horloge et format enregistré. Les configurations vierge et historique sont vérifiées en CI. Le nouveau parcours de découverte et la restauration réelle des préférences restent à valider sur matériel.

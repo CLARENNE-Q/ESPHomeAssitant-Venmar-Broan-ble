@@ -1,6 +1,4 @@
-# Offline credentials and a reserved illustrative BLE address, for CI only.
-substitutions:
-  venmar_peer_address: "0x020000000001"
+# Offline credentials and an unconfigured controller, for CI only.
 esphome:
   name: venmar-ci
   min_version: 2026.11.1

@@ -16,9 +16,7 @@ Copier [examples/venmar-esp32.yaml](../examples/venmar-esp32.yaml) dans le dossi
 
 L'exemple charge le package et le composant depuis `main`. Pour un déploiement reproductible, remplacer leurs deux `ref` par le même SHA de commit examiné. Éviter les mises à jour aveugles d'une installation fonctionnelle.
 
-L'adresse **BLE du contrôleur principal** est nécessaire. Ce n'est ni l'adresse Wi-Fi de l'ESP32, ni son adresse BLE, ni celle d'une télécommande officielle. `0x020000000001` est une valeur fictive : les échanges du vrai contrôleur seront ignorés et les commandes refusées avec cette valeur.
-
-Si l'adresse est connue, saisir ses douze chiffres hexadécimaux après `0x`, sans deux-points, dans `venmar_peer_address`. Sinon suivre la découverte provisoire ci-dessous. Aucun pair n'est sélectionné ni approuvé automatiquement.
+L'**adresse BLE du contrôleur mural principal** peut désormais être découverte et explicitement enregistrée depuis HA, sans recompilation. L'exemple démarre sans contrôleur configuré et refuse les durées tant qu'un contrôleur n'est pas confirmé. Le réglage YAML reste facultativement disponible pour les installations existantes; voir [découverte et persistance](FIND_CONTROLLER.fr.md).
 
 Valider, compiler puis installer par USB sur **la nouvelle carte de pont**. Ne pas flasher un autre appareil domestique fonctionnel. Les régressions sont incluses dans les en-têtes de production; voir [les contrôles](../CONTRIBUTING.md).
 
@@ -26,23 +24,20 @@ Valider, compiler puis installer par USB sur **la nouvelle carte de pont**. Ne p
 
 Ce parcours initial n'a pas encore été reproduit indépendamment depuis une carte totalement vierge. Prévoir plusieurs minutes et consulter les journaux pour distinguer détection, jumelage et synchronisation.
 
-1. Placer le pont près du contrôleur pour le premier essai, ajouter son appareil ESPHome à HA et ouvrir ses journaux localement.
+1. Placer le pont près du contrôleur et ajouter son appareil ESPHome à HA. Appuyer sur **Venmar start discovery 3 minutes** pour observer les clients entrants, sans autoriser de nouveau jumelage ni envoyer de durée.
 2. Dans la fiche HA de l'appareil, activer l'entité désactivée par défaut **Venmar allow pairing 3 minutes**, puis appuyer une fois sur ce bouton. Le jumelage est permis trois minutes puis se referme automatiquement. Aucune commande de boost n'est envoyée.
 3. Sur le contrôleur mural : Réglages → Installation → Connexion sans fil, selon ses menus. Attendre la liste complète; environ 30 secondes ou davantage ont été observées.
 4. Identifier la **nouvelle** ligne Override. Ne pas choisir une télécommande existante. Toucher son **+ une seule fois** puis attendre, sans répéter les appuis. Ne toucher à aucun × de suppression.
 5. Revenir à l'accueil et laisser au moins une à deux minutes à la reconnexion. La roue ou le retour provisoire d'un + ne suffisent pas à conclure. Rouvrir ensuite la liste pour vérifier le nouvel élément et la conservation des associations existantes.
+6. Suivre la [découverte guidée dans HA](FIND_CONTROLLER.fr.md) : attendre un candidat avec STATE valide, choisir son numéro puis appuyer sur **Venmar confirm controller**. L'adresse est enregistrée dans l'ESP32 sans recompilation. Relancer seulement la découverte si la fenêtre expire avant la fin.
 
 Aucun appui long sur une télécommande officielle n'est nécessaire : le bouton ESP32 ouvre la fenêtre de l'émulateur. Laisser les télécommandes officielles au repos pendant l'identification.
 
-### Si l'adresse du contrôleur n'est pas encore renseignée
+### Confirmer le contrôleur dans Home Assistant
 
-Suivre [Trouver l'adresse BLE du contrôleur principal](FIND_CONTROLLER.fr.md) : emplacement des journaux, message exact avec exemple, vérification du candidat et report dans la configuration.
+La [découverte guidée](FIND_CONTROLLER.fr.md) détaille les entités, l'état requis, la priorité du choix enregistré et le réglage YAML facultatif. Choisir un candidat seul ne change pas le contrôleur actif. L'arrêt et l'expiration conservent l'adresse précédente et les clés BLE. Une installation déjà jumelée peut observer son contrôleur connecté sans nouvel appui sur +.
 
-Le composant journalise `unconfigured_peer=0x...; ignored` lorsqu'un client BLE non configuré se connecte. Un autre appareil proche peut être candidat : **ne pas accepter automatiquement la première adresse**. Corréler la connexion avec l'appui explicite sur le + du contrôleur principal; renouveler l'observation en cas de doute et conserver les adresses privées.
-
-Renseigner l'adresse vérifiée localement dans `venmar_peer_address`, recompiler et mettre à jour le même pont sans effacer sa mémoire. Conserver son identité BLE et l'ordre des services pour réutiliser l'association enregistrée. Une nouvelle trame valide doit être reçue avant la synchronisation HA.
-
-Cette journalisation diagnostique est le seul ajout d'implémentation réalisé pendant la préparation du prototype testé à la publication. Elle ne permet pas de commander un pair non configuré. Le parcours complet découverte → première commande reste à reproduire sur le terrain.
+Cet ajout 0.2.0 reste expérimental. Les tests automatisés du cycle et des configurations ne remplacent pas les essais sur carte vierge et lors de vrais redémarrages/OTA.
 
 ## 3. Valider avant les automatismes
 

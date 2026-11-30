@@ -1,5 +1,16 @@
 # Changelog / Historique
 
+## 0.2.0 — Experimental guided discovery — 2026-11-30
+
+- Observe incoming GATT clients during a three-minute window, with up to four fixed candidate slots in HA. No scan or additional outbound connection.
+- Require explicit selection and confirmation plus a recent, valid FFE9 OFF/20/40/60 STATE from the connected candidate. Invalid data and response 41 cannot qualify it.
+- Save the confirmed controller in ESPHome preferences; use it after reboot/OTA without recompiling. Retain the YAML fallback and an explicit `restore_peer: false` override.
+- Keep the current controller until confirmation, preserve bonds, and send no duration during discovery/confirmation/reboot. No automatic retry or offline command replay added.
+- Add portable discovery lifecycle/record regressions and validate both unconfigured and legacy configurations in CI.
+- Update English/French installation and discovery guides. Blank-board setup, physical persistence and repeated reconnects still require field validation; the upstream bonding issue is unchanged.
+
+Découverte guidée expérimentale dans HA, sélection puis confirmation explicites, vérification d'un état reçu et sauvegarde locale sans recompilation. Aucun scan, envoi de durée ou effacement d'association. Compatibilité YAML conservée; validation terrain du nouveau parcours encore nécessaire.
+
 ## Experimental public alpha — 2026-11-30
 
 - Package prototype 0.1.1 as a reusable ESPHome external component.

@@ -14,6 +14,7 @@
 - No additional battery-powered button pusher or dedicated remote to sacrifice. Remotes you keep still need their batteries.
 - Local control through Home Assistant's native ESPHome integration and BLE; no vendor cloud service in the command path.
 - Received auxiliary selection, connection, synchronization, command result and estimated remaining time exposed to HA.
+- Guided main-controller discovery in HA: observe incoming clients, explicitly confirm a candidate and save its address without recompiling (experimental 0.2.0).
 
 ```mermaid
 flowchart LR
@@ -63,7 +64,7 @@ Use the [English card YAML](examples/dashboard.yaml) or [French card YAML](examp
 
 1. Check [compatibility and known issues](docs/COMPATIBILITY.md), especially the upstream bonding limitation.
 2. Follow the [installation and pairing guide](docs/INSTALL.md) ([français](docs/INSTALL.fr.md)).
-3. Copy [the ESPHome example](examples/venmar-esp32.yaml), replace local secrets and [find your main controller's BLE address](docs/FIND_CONTROLLER.md) using the bridge's local connection logs.
+3. Copy [the ESPHome example](examples/venmar-esp32.yaml), replace local secrets and [discover/confirm your main controller in HA](docs/FIND_CONTROLLER.md). No controller address needs to be compiled into a new bridge.
 4. Add the device through HA's native ESPHome integration. Adapt the [dashboard](examples/dashboard.yaml) or [presence blueprint](blueprints/presence.yaml).
 
 This is an **ESPHome external component**, not a HACS integration. The baseline is an original ESP32 (`esp32dev`), ESP-IDF and ESPHome **2026.11.1**. Other boards and versions need testing. Follow [validation instructions](CONTRIBUTING.md) before changing versions.
