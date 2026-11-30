@@ -34,7 +34,7 @@ Les quatre emplacements gardent leur numéro pendant la fenêtre. Relancer la d�
 
 ## Persistance et réglage manuel
 
-L'adresse confirmée est enregistrée dans les préférences du **même ESP32**, survit au redémarrage et à l'OTA sans effacement et prend priorité sur `venmar_peer_address`. Les installations utilisant uniquement le YAML restent compatibles; leur adresse n'est pas automatiquement enregistrée comme confirmation.
+L'adresse confirmée est enregistrée en NVS dans le **même ESP32**, survit au redémarrage et à l'OTA sans effacement et prend priorité sur `venmar_peer_address`. La version 0.2.1 utilise un uint64 compact et relit aussi l'ancienne préférence ESPHome 0.2.0. Les installations utilisant uniquement le YAML restent compatibles; leur adresse n'est pas automatiquement enregistrée comme confirmation.
 
 Si l'adresse est déjà connue, le réglage manuel facultatif reste disponible :
 
@@ -57,5 +57,7 @@ Cela refuse la confirmation guidée et conserve les préférences et association
 Vérifier l'alimentation, **Venmar link enabled** et laisser au contrôleur le temps de se reconnecter. Une association existante ne nécessite normalement aucun nouvel appui sur +. Un nouveau pont nécessite la fenêtre de jumelage distincte. Conserver FFE0 et l'ordre FFE9/FFE4. Voir la [limite connue de reconnexion en amont](COMPATIBILITY.md#known-issues), que cette découverte ne corrige pas.
 
 Les journaux INFO restent disponibles dans **ESPHome Device Builder → votre pont → Logs** ou `esphome logs votre-pont.yaml`. Un client inconnu est signalé par `unconfigured_peer=0x...; commands blocked`. Garder privées les adresses réelles et les entités de découverte non anonymisées.
+
+Si la confirmation affiche **Storage error**, consulter l'erreur native dans les journaux locaux. `ESP_ERR_NVS_NOT_ENOUGH_SPACE` signifie que l'enregistrement ne tient pas, pas que le contrôleur a été changé. Le pont ne supprime aucune autre donnée pour libérer de l'espace. Conserver l'adresse YAML fonctionnelle et les associations pendant l'analyse. Le format compact réduit l'espace nécessaire sans garantir une écriture si la partition est épuisée. Voir la [documentation NVS Espressif](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32/api-reference/storage/nvs_flash.html).
 
 Le cycle de découverte et le format de stockage ont des tests automatisés. Le parcours sur carte vierge et la persistance lors de vrais redémarrages/OTA restent à reproduire sur le terrain; voir la [compatibilité](COMPATIBILITY.md).

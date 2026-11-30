@@ -6,6 +6,34 @@ using esphome::venmar::Discovery;
 using esphome::venmar::saved_peer_address;
 using esphome::venmar::saved_peer_record;
 using esphome::venmar::protocol::duration_frame;
+using esphome::venmar::persist_peer;
+
+struct MemoryStore {
+  uint64_t record{0};
+  bool present{false}, readable{true}, no_space{false}, fail_commit_once{false}, bad_readback_once{false};
+  bool corrupt_armed{false};
+  unsigned writes{0}, erases{0};
+  bool load(uint64_t &value) {
+    if (!readable || !present) return false;
+    value = record;
+    if (bad_readback_once && corrupt_armed) { value ^= 1; bad_readback_once = false; corrupt_armed = false; }
+    return true;
+  }
+  bool healthy() const { return readable; }
+  bool write(uint64_t value) {
+    writes++;
+    if (no_space) return false;
+    record = value;
+    present = true;
+    if (bad_readback_once) corrupt_armed = true;
+    return true;
+  }
+  bool commit() {
+    if (fail_commit_once) { fail_commit_once = false; return false; }
+    return true;
+  }
+  bool erase() { erases++; present = false; return true; }
+};
 
 int main() {
   // Reserved synthetic identities only. No BLE/storage side effects in this test.
@@ -15,6 +43,25 @@ int main() {
   static_assert(saved_peer_address(saved_peer_record(0)) == 0);
   static_assert(!Discovery::valid_address(0x1000000000000ULL));
   static_assert(!Discovery::valid_address(0xFFFFFFFFFFFFULL));
+  MemoryStore store;
+  assert(persist_peer(store, first));
+  assert(saved_peer_address(store.record) == first && store.present);
+  const auto writes = store.writes;
+  store.no_space = true;
+  assert(persist_peer(store, first) && store.writes == writes);  // Idempotent.
+  assert(!persist_peer(store, second) && saved_peer_address(store.record) == first);
+  store.no_space = false;
+  store.fail_commit_once = true;
+  assert(!persist_peer(store, second) && saved_peer_address(store.record) == first);
+  store.bad_readback_once = true;
+  assert(!persist_peer(store, second) && saved_peer_address(store.record) == first);
+  store.readable = false;
+  const auto before_read_error = store.writes;
+  assert(!persist_peer(store, second) && store.writes == before_read_error);
+  MemoryStore blank;
+  blank.fail_commit_once = true;
+  assert(!persist_peer(blank, first) && !blank.present && blank.erases == 1);
+  assert(!persist_peer(blank, 0) && !blank.present);
   Discovery discovery;
   auto frame = duration_frame(40);
   assert(discovery.connect(first, 0));

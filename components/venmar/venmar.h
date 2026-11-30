@@ -76,7 +76,6 @@ class VenmarHub : public Component {
   esp32_ble_server::BLEServer *server_{nullptr};
   uint64_t peer_address_{0};
   bool restore_peer_{true};
-  ESPPreferenceObject peer_preference_;
   uint64_t saved_peer_{0};
   Discovery discovery_;
   VenmarCandidateSelect *candidate_select_{nullptr};

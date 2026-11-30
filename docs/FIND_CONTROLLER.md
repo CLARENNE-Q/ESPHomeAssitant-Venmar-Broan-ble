@@ -34,7 +34,7 @@ Four slots are available and never silently reassigned during a window. Restart 
 
 ## Persistence and manual fallback
 
-A confirmed address is saved in ESPHome preferences on the **same ESP32**, survives reboot/OTA without flash erase, and takes precedence over `venmar_peer_address`. Existing YAML-only installations continue to work; YAML addresses are not automatically saved as confirmations.
+A confirmed address is saved in NVS on the **same ESP32**, survives reboot/OTA without flash erase, and takes precedence over `venmar_peer_address`. Version 0.2.1 uses a compact uint64 record and also reads the earlier 0.2.0 ESPHome preference. Existing YAML-only installations continue to work; YAML addresses are not automatically saved as confirmations.
 
 If the address is already known, the optional manual fallback remains available:
 
@@ -57,5 +57,7 @@ This refuses guided confirmation while preserving the saved record and bonds. Re
 Verify power, **Venmar link enabled**, and allow time for the wall controller to reconnect. Existing bonds normally need no new + action. New bridges need the separate short pairing window. Preserve FFE0 and the FFE9/FFE4 ordering. See the [upstream reconnect limitation](COMPATIBILITY.md#known-issues); discovery does not fix it.
 
 Local INFO logs remain available in **ESPHome Device Builder → your bridge → Logs** or `esphome logs your-bridge.yaml`. Unknown clients are logged as `unconfigured_peer=0x...; commands blocked`. Actual addresses and unredacted discovery entities should stay private.
+
+If confirmation reports **Storage error**, inspect the native error locally. `ESP_ERR_NVS_NOT_ENOUGH_SPACE` means the save could not fit; it does not mean the controller was changed. The bridge does not clear unrelated data to make room. Preserve the current working YAML address and bonds while investigating. The compact record reduces storage overhead but cannot guarantee success in an exhausted NVS partition. See [Espressif's NVS documentation](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32/api-reference/storage/nvs_flash.html).
 
 The lifecycle and record format have automated regressions. The complete blank-board workflow and persistence across real OTA/reboot still need field reproduction; see [compatibility](COMPATIBILITY.md).

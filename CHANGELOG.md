@@ -1,5 +1,14 @@
 # Changelog / Historique
 
+## 0.2.1 — Compact controller storage — 2026-11-30
+
+- Store the versioned peer record as a native NVS uint64 rather than a blob, reducing its entry overhead. Read existing 0.2.0 records for compatibility.
+- Verify readback before activation; refuse a switch on storage failure and report the native error. Never erase a namespace, partition, unrelated preferences or BLE bonds.
+- Add storage regressions for no space, commit/readback failures, unreadable old data, idempotence and rollback of this component's own record.
+- On the existing installation, 0.2.0 discovered the already bonded main controller without another + action and accepted a valid OFF return. Its blob save was refused with NVS_NOT_ENOUGH_SPACE, retaining the existing live controller. New-board and persistence field tests remain separate validation work.
+
+Enregistrement NVS compact avec relecture, reprise des anciennes préférences et tests des échecs. Une erreur conserve le contrôleur courant sans nettoyage des associations. Découverte et état OFF observés sur l'installation existante; persistance matérielle encore en cours de validation.
+
 ## 0.2.0 — Experimental guided discovery — 2026-11-30
 
 - Observe incoming GATT clients during a three-minute window, with up to four fixed candidate slots in HA. No scan or additional outbound connection.

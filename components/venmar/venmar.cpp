@@ -2,9 +2,37 @@
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 #include <cmath>
+#include <nvs.h>
 
 namespace esphome::venmar {
 static const char *const TAG = "venmar";
+
+// A scalar uses one NVS entry; an ESPHome blob needs additional metadata entries.
+// Reuse the existing ESPHome namespace, with a component-specific string key.
+// No namespace/partition cleanup or security-store modification is performed.
+class PeerStorage {
+ public:
+  PeerStorage() { ready_ = check_(nvs_open("esphome", NVS_READWRITE, &handle_)); }
+  ~PeerStorage() { if (ready_) nvs_close(handle_); }
+  bool load(uint64_t &record) {
+    if (!ready_) return false;
+    const auto result = nvs_get_u64(handle_, "venmar_peer_v1", &record);
+    return result == ESP_ERR_NVS_NOT_FOUND ? false : check_(result);
+  }
+  bool write(uint64_t record) { return ready_ && check_(nvs_set_u64(handle_, "venmar_peer_v1", record)); }
+  bool commit() { return ready_ && check_(nvs_commit(handle_)); }
+  bool erase() { return ready_ && check_(nvs_erase_key(handle_, "venmar_peer_v1")); }
+  bool healthy() const { return ready_ && error_ == ESP_OK; }
+  esp_err_t error() const { return error_; }
+ private:
+  bool check_(esp_err_t result) {
+    if (result != ESP_OK && error_ == ESP_OK) error_ = result;
+    return result == ESP_OK;
+  }
+  nvs_handle_t handle_{0};
+  bool ready_{false};
+  esp_err_t error_{ESP_OK};
+};
 
 static std::string label(int minutes) { return minutes == 0 ? "OFF" : std::to_string(minutes) + " min"; }
 static void publish_text(text_sensor::TextSensor *sensor, const std::string &value) {
@@ -29,15 +57,21 @@ bool VenmarHub::is_peer_(const uint8_t *address) const {
   return esp32_ble::ble_addr_to_uint64(address) == peer_address_;
 }
 void VenmarHub::setup() {
-  peer_preference_ = global_preferences->make_preference<uint64_t>(0x564D0201);
-  if (peer_preference_.load(&saved_peer_) && restore_peer_ && saved_peer_address(saved_peer_) != 0)
+  PeerStorage storage;
+  if (!storage.load(saved_peer_) || saved_peer_address(saved_peer_) == 0) {
+    // Read-only migration from 0.2.0. Never erase the legacy key or any bond.
+    auto legacy = global_preferences->make_preference<uint64_t>(0x564D0201);
+    legacy.load(&saved_peer_);
+  }
+  if (restore_peer_ && saved_peer_address(saved_peer_) != 0)
     peer_address_ = saved_peer_address(saved_peer_);
-  ESP_LOGI(TAG, "0.2.0 experimental; guided incoming-client discovery; no startup command");
+  ESP_LOGI(TAG, "0.2.1 experimental; controller_source=%s; no startup command",
+           restore_peer_ && saved_peer_address(saved_peer_) != 0 ? "saved" : "YAML");
   if (candidate_select_ != nullptr) candidate_select_->publish_state(size_t{0});
   publish_();
 }
 void VenmarHub::dump_config() {
-  ESP_LOGCONFIG(TAG, "Venmar auxiliary bridge 0.2.0; peer=%012llX enabled=%u active=%u conn=%d",
+  ESP_LOGCONFIG(TAG, "Venmar auxiliary bridge 0.2.1; peer=%012llX enabled=%u active=%u conn=%d",
                 static_cast<unsigned long long>(peer_address_), enabled_, active_, static_cast<int>(target_conn_));
   ESP_LOGCONFIG(TAG, "FFE4=%u FFE9=%u CCCD=%u observed=0x%04X; transport=direct; no automatic retry",
                 ffe4_handle_, ffe9_handle_, cccd_handle_, cccd_);
@@ -92,17 +126,15 @@ bool VenmarHub::confirm_candidate() {
   }
   const auto address = candidate->address;
   const auto conn = candidate->conn;
-  const uint64_t record = saved_peer_record(address);
-  // Commit before changing the trusted runtime peer. Restore the previous queued
-  // preference if a flash commit fails, so a later sync cannot adopt the candidate.
-  if (record != saved_peer_ && (!peer_preference_.save(&record) || !global_preferences->sync())) {
-    peer_preference_.save(&saved_peer_);
-    global_preferences->sync();
+  PeerStorage storage;
+  if (!persist_peer(storage, address)) {
+    ESP_LOGE(TAG, "controller_save_failed error=%s; runtime_controller_unchanged; no_storage_cleanup",
+             storage.error() == ESP_OK ? "readback mismatch" : esp_err_to_name(storage.error()));
     discovery_status_ = "Storage error; controller unchanged; check logs before reboot";
     publish_due_ = true;
     return false;
   }
-  saved_peer_ = record;
+  saved_peer_ = saved_peer_record(address);
   if (address != peer_address_ || target_conn_ != conn) {
     if (target_conn_ >= 0 && target_conn_ != conn)
       esp_ble_gatts_close(server_->get_gatts_if(), static_cast<uint16_t>(target_conn_));

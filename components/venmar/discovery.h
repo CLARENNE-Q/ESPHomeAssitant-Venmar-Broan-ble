@@ -112,4 +112,22 @@ constexpr uint64_t saved_peer_address(uint64_t record) {
   return (record >> 48) == 0x5601 && Discovery::valid_address(address) ? address : 0;
 }
 
+// Store only this component's record. Failure never authorizes a runtime switch.
+// Read back before activation; restore only our own previous record on a later
+// commit/readback failure. The backend never erases a namespace or BLE bonds.
+template<typename Store> bool persist_peer(Store &store, uint64_t address) {
+  if (!Discovery::valid_address(address)) return false;
+  uint64_t previous = 0, readback = 0;
+  const bool had_previous = store.load(previous);
+  if (!store.healthy()) return false;
+  const uint64_t record = saved_peer_record(address);
+  if (had_previous && previous == record) return true;
+  if (!store.write(record)) return false;
+  if (store.commit() && store.load(readback) && readback == record) return true;
+  if (had_previous) store.write(previous);
+  else store.erase();
+  store.commit();
+  return false;
+}
+
 }  // namespace esphome::venmar
