@@ -1,0 +1,121 @@
+# Experimental auxiliary bridge. Preserve service/characteristic order after pairing.
+esphome:
+  on_boot:
+    priority: 900
+    then:
+      - lambda: id(venmar_ble_server).set_advertising_required(false);
+
+esp32_ble:
+  id: venmar_ble_stack
+  name: Venmar BLE bridge
+  max_connections: 4
+  io_capability: none
+  auth_req_mode: sc_bond
+
+# Preserve the existing service identity and characteristic ordering for bonding.
+esp32_ble_server:
+  id: venmar_ble_server
+  manufacturer: "ESPHome community"
+  model: "Venmar auxiliary bridge experimental"
+  pairing_enabled: false
+  max_clients: 1
+  services:
+    - uuid: "FFE0"
+      advertise: true
+      characteristics:
+        - id: venmar_ffe9
+          uuid: "FFE9"
+          write: true
+          write_no_response: true
+        - id: venmar_ffe4
+          uuid: "FFE4"
+          notify: true
+          indicate: true
+          value: [0x00]
+
+venmar:
+  id: venmar_hub
+  ble_id: venmar_ble_stack
+  server_id: venmar_ble_server
+  peer_address: ${venmar_peer_address}
+  connected:
+    name: "Venmar connection"
+    entity_category: diagnostic
+  synchronized:
+    name: "Venmar synchronized"
+    entity_category: diagnostic
+  recent_state:
+    name: "Venmar recent state"
+    entity_category: diagnostic
+  selected_minutes:
+    name: "Venmar selected duration"
+  remaining_minutes:
+    name: "Venmar estimated remaining time"
+  estimate_status:
+    name: "Venmar estimate source"
+  state_age:
+    name: "Venmar state age"
+    entity_category: diagnostic
+  invalid_frames:
+    name: "Venmar invalid frames"
+    entity_category: diagnostic
+  connections:
+    name: "Venmar connections"
+    entity_category: diagnostic
+  state:
+    name: "Venmar auxiliary state"
+  last_state:
+    name: "Venmar last received state"
+    entity_category: diagnostic
+  command_status:
+    name: "Venmar command result"
+  raw_packet:
+    name: "Venmar raw packet"
+    entity_category: diagnostic
+    disabled_by_default: true
+
+switch:
+  - platform: template
+    name: "Venmar link enabled"
+    id: venmar_enabled
+    entity_category: config
+    optimistic: true
+    restore_mode: ALWAYS_ON
+    turn_on_action:
+      - lambda: id(venmar_hub).set_enabled(true);
+    turn_off_action:
+      - lambda: id(venmar_hub).set_enabled(false);
+
+button:
+  - platform: template
+    name: "Venmar 20 minutes"
+    on_press:
+      - lambda: id(venmar_hub).request_duration(20);
+  - platform: template
+    name: "Venmar 40 minutes"
+    on_press:
+      - lambda: id(venmar_hub).request_duration(40);
+  - platform: template
+    name: "Venmar 60 minutes"
+    on_press:
+      - lambda: id(venmar_hub).request_duration(60);
+  - platform: template
+    name: "Venmar cancel auxiliary"
+    on_press:
+      - lambda: id(venmar_hub).request_duration(0);
+  - platform: template
+    name: "Venmar allow pairing 3 minutes"
+    entity_category: config
+    disabled_by_default: true
+    on_press:
+      - script.execute: venmar_pairing
+
+script:
+  - id: venmar_pairing
+    mode: restart
+    then:
+      - ble_server.enable_pairing:
+          id: venmar_ble_server
+      - delay: 3min
+      - ble_server.disable_pairing:
+          id: venmar_ble_server

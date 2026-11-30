@@ -1,0 +1,43 @@
+# Copy into your ESPHome config directory; read docs/INSTALL.md first.
+# 0x020000000001 is an illustrative placeholder, NOT a working controller.
+substitutions:
+  venmar_peer_address: "0x020000000001"
+
+esphome:
+  name: venmar-ble
+  friendly_name: Venmar BLE
+  min_version: 2026.11.1
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/CLARENNE-Q/ESPHomeAssitant-Venmar-Broan-ble
+      ref: main
+    components: [venmar]
+
+packages:
+  venmar:
+    url: https://github.com/CLARENNE-Q/ESPHomeAssitant-Venmar-Broan-ble
+    ref: main
+    files: [packages/venmar.yaml]
+    refresh: 1d

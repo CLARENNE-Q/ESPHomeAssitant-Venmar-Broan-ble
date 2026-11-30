@@ -1,0 +1,177 @@
+blueprint:
+  name: Venmar BLE - Presence boost / Ventilation sur présence
+  description: >-
+    Experimental: presence requests 60 min through BLE; a new detection restarts
+    the sequence and one-hour delay. At the end, cancel auxiliary boost only if
+    all selected presence sensors are off and optional extra conditions pass.
+    No mains switching, Nest action, SwitchBot or offline replay. The Venmar's
+    own timer still expires if cancellation is skipped. / Expérimental : présence
+    → 60 min BLE, délai relancé à chaque détection, puis OFF si absence et critères
+    facultatifs satisfaits. Alimentation maintenue pour le mode normal/SMART.
+  domain: automation
+  input:
+    occupancy_sensors:
+      name: Presence sensors / Capteurs de présence
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+          multiple: true
+    boost_button:
+      name: Venmar 60 minutes button / Bouton 60 minutes
+      selector:
+        entity:
+          filter:
+            - domain: button
+    off_button:
+      name: Venmar cancel auxiliary button / Bouton annulation auxiliaire
+      selector:
+        entity:
+          filter:
+            - domain: button
+    connection_sensor:
+      name: Venmar connection / Connexion BLE
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+    synchronized_sensor:
+      name: Venmar synchronized / État synchronisé
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+    duration_sensor:
+      name: Venmar selected duration / Durée sélectionnée
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+    command_result_sensor:
+      name: Venmar command result / Résultat de commande
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+    extra_stop_conditions:
+      name: Extra cancellation conditions / Critères supplémentaires pour OFF
+      description: >-
+        Optional CO2/radon/humidity conditions, evaluated after the hour.
+        They do not automatically extend the Venmar's 60-minute timer.
+        / Critères facultatifs après une heure, sans prolongation automatique du boost.
+      default: []
+      selector:
+        condition: {}
+
+mode: restart
+max_exceeded: silent
+triggers:
+  - trigger: state
+    entity_id: !input occupancy_sensors
+    to: 'on'
+conditions: []
+actions:
+  - variables:
+      presence_entities: !input occupancy_sensors
+      connection_entity: !input connection_sensor
+      synchronized_entity: !input synchronized_sensor
+      duration_entity: !input duration_sensor
+      command_result_entity: !input command_result_sensor
+      failure_id: '{{ this.entity_id | replace(".", "_") }}_ble_failed'
+  - repeat:
+      for_each:
+        - minutes: 60
+          label: '60 min'
+          button: !input boost_button
+        - minutes: 0
+          label: 'OFF'
+          button: !input off_button
+      sequence:
+        - if:
+            - condition: template
+              value_template: '{{ repeat.index == 2 }}'
+          then:
+            - delay: '01:00:00'
+        - condition: or
+          conditions:
+            - condition: template
+              value_template: '{{ repeat.index == 1 }}'
+            - condition: and
+              conditions:
+                - condition: template
+                  value_template: >-
+                    {{ presence_entities | count > 0 and
+                       expand(presence_entities) | list | count == presence_entities | count and
+                       expand(presence_entities) | selectattr('state', 'ne', 'off') | list | count == 0 }}
+                - condition: and
+                  conditions: !input extra_stop_conditions
+        - wait_template: >-
+            {{ is_state(connection_entity, 'on') and
+               is_state(synchronized_entity, 'on') and
+               has_value(command_result_entity) and
+               'attente du retour' not in states(command_result_entity) }}
+          timeout: '00:03:00'
+          continue_on_timeout: true
+        - if:
+            - condition: template
+              value_template: '{{ not wait.completed }}'
+          then:
+            - action: persistent_notification.create
+              data:
+                notification_id: '{{ failure_id }}'
+                title: Venmar BLE - Presence / Présence
+                message: >-
+                  {{ repeat.item.label }}: no synchronized available link after 3 min;
+                  no command sent. / Liaison indisponible après 3 min, aucun envoi.
+            - stop: 'BLE not ready; no fallback / Liaison indisponible, aucun secours'
+        - delay: '00:00:06'
+        - if:
+            - condition: template
+              value_template: >-
+                {{ not (is_state(connection_entity, 'on') and
+                   is_state(synchronized_entity, 'on') and
+                   has_value(command_result_entity) and
+                   'attente du retour' not in states(command_result_entity)) }}
+          then:
+            - action: persistent_notification.create
+              data:
+                notification_id: '{{ failure_id }}'
+                title: Venmar BLE - Presence / Présence
+                message: >-
+                  {{ repeat.item.label }}: link/busy state changed during guard;
+                  no command sent. / Liaison ou disponibilité modifiée, aucun envoi.
+            - stop: 'BLE availability changed / Disponibilité BLE modifiée'
+        - variables:
+            request_at: '{{ as_timestamp(now()) }}'
+        - action: button.press
+          continue_on_error: true
+          target:
+            entity_id: '{{ repeat.item.button }}'
+        - wait_template: >-
+            {{ is_state(connection_entity, 'on') and
+               is_state(synchronized_entity, 'on') and
+               states(duration_entity) | int(-1) == repeat.item.minutes and
+               is_state(command_result_entity, 'Retour conforme: ' ~ repeat.item.label) and
+               as_timestamp(states[command_result_entity].last_changed, 0) >= request_at | float(0) }}
+          timeout: '00:01:10'
+          continue_on_timeout: true
+        - if:
+            - condition: template
+              value_template: '{{ not wait.completed }}'
+          then:
+            - action: persistent_notification.create
+              data:
+                notification_id: '{{ failure_id }}'
+                title: Venmar BLE - Presence / Présence
+                message: >-
+                  {{ repeat.item.label }}: no fresh matching return within 70 s.
+                  No retry or SwitchBot fallback. / Aucun retour conforme récent
+                  en 70 s, sans réessai ni SwitchBot. {{ states(command_result_entity) }}
+            - stop: 'BLE request not confirmed / Demande BLE non confirmée'
+        - action: persistent_notification.dismiss
+          data:
+            notification_id: '{{ failure_id }}'
+        - action: logbook.log
+          data:
+            name: Venmar BLE presence
+            message: '{{ repeat.item.label }} confirmed by fresh BLE state / confirmé par retour BLE récent.'

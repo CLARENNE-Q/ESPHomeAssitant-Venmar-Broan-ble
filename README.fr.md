@@ -1,0 +1,70 @@
+# Venmar / Broan-NuTone BLE — ESPHome et Home Assistant
+
+[English](README.md) · [Français](README.fr.md) · [Installation](docs/INSTALL.fr.md) · [Protocole](docs/PROTOCOL.fr.md)
+
+**Commande auxiliaire locale et sans fil OFF/20/40/60 minutes avec un ESP32. Conservez le contrôleur mural et les télécommandes existantes.**
+
+**Alpha expérimentale — une installation testée.** Projet de recherche communautaire, sans prétention de compatibilité universelle ni de soutien du fabricant.
+
+## Les avantages
+
+- Aucun raccordement au câblage de ventilation, au bus série ou à l'électronique interne.
+- Une carte ESP32 compatible BLE supplémentaire, une alimentation USB et le Wi-Fi; aucun adaptateur RS-485 ni SwitchBot requis.
+- Conservation du contrôleur principal et des télécommandes officielles. Coexistence observée avec trois télécommandes jumelées.
+- Aucun poussoir supplémentaire à piles ni télécommande dédiée à sacrifier. Les télécommandes conservées gardent leurs propres piles.
+- Commande locale par l'intégration ESPHome native de Home Assistant et BLE; aucun nuage du fabricant dans le chemin de commande.
+- Sélection auxiliaire reçue, connexion, synchronisation, résultat de commande et temps restant estimé disponibles dans HA.
+
+```mermaid
+flowchart LR
+  HA[Home Assistant] <-->|API native ESPHome| ESP[ESP32 alimenté en USB]
+  ESP <-->|Émulation auxiliaire BLE| MAIN[Contrôleur mural principal existant]
+  REMOTE[Télécommandes officielles existantes] <-->|BLE| MAIN
+  MAIN <-->|Câblage existant| VENT[VRC / VRE]
+```
+
+Le **contrôleur mural principal compatible reste nécessaire**. L'ESP32 est un serveur GATT BLE auquel le contrôleur se connecte comme client. Un simple proxy Bluetooth ne remplit pas ce rôle. Le câblage UART utilisé pendant la recherche n'est pas requis pour l'installation normale.
+
+## Fonctions et limites
+
+| Fonction | État |
+| --- | --- |
+| Demande 20 / 40 / 60 minutes | Retour conforme reçu pour chaque durée |
+| OFF : annulation du boost auxiliaire | Retour OFF reçu; aucune coupure secteur |
+| Changements des télécommandes officielles | Observés dans HA lorsque la liaison reste suivie |
+| Temps restant estimé | Recalé sur une commande HA confirmée ou un changement identifiable |
+| Démarrage / reconnexion | Aucune commande automatique de durée ni rejeu différé |
+| Automatisation sur présence | Demande réelle confirmée environ 12 secondes après l'envoi |
+| Compteur exact de l'écran, humidité, commande de vitesse | Non décodés ou non implémentés |
+
+OFF annule la demande auxiliaire. Le contrôleur applique ensuite son mode normal, par exemple SMART. Cela n'arrête pas nécessairement toute ventilation.
+
+Un état identique répété ne redémarre pas le compteur estimé. Le premier état non nul après une perte de liaison a un départ inconnu. Un redémarrage officiel de même durée peut donc être impossible à distinguer d'un rappel d'état. Voir les [règles d'état](docs/PROTOCOL.fr.md#état-et-temps-estimé).
+
+## Démarrage
+
+1. Lire la [compatibilité et les problèmes connus](docs/COMPATIBILITY.md), notamment la limite de conservation des liens BLE en amont.
+2. Suivre le [guide d'installation et de jumelage](docs/INSTALL.fr.md).
+3. Copier [l'exemple ESPHome](examples/venmar-esp32.yaml), renseigner les secrets locaux et **l'adresse BLE de son propre contrôleur principal**.
+4. Ajouter l'appareil par l'intégration ESPHome native de HA. Adapter la [carte française](examples/dashboard.fr.yaml) ou le [blueprint de présence](blueprints/presence.yaml).
+
+Il s'agit d'un **composant externe ESPHome**, pas d'une intégration HACS. La référence de départ est un ESP32 original (`esp32dev`), ESP-IDF et ESPHome **2026.11.1**. Les autres cartes et versions restent à tester; voir [les validations](CONTRIBUTING.md).
+
+## Documentation
+
+- [Installation / jumelage](docs/INSTALL.fr.md) · [Installation / pairing](docs/INSTALL.md)
+- [Protocole et états](docs/PROTOCOL.fr.md) · [Protocol and state semantics](docs/PROTOCOL.md)
+- [Compatibilité / problèmes connus / essais observés](docs/COMPATIBILITY.md)
+- [Exemples Home Assistant](examples/README.md)
+- [Contribuer avec des rapports anonymisés](CONTRIBUTING.md)
+- [Historique des versions](CHANGELOG.md) · [Licence MIT](LICENSE)
+
+Le guide de première installation est une procédure de recherche, sans reproduction par un installateur indépendant à ce jour. La fiabilité prolongée sans intervention et une deuxième installation restent à vérifier. Aucun micrologiciel précompilé n'est fourni.
+
+## Projets connexes et marques
+
+[nspitko/broan_erv_uart](https://github.com/nspitko/broan_erv_uart) propose une approche câblée RS-485 avec un périmètre différent. Notre projet cible le boost auxiliaire sans fil en conservant le contrôleur principal.
+
+Venmar Ventilation a adopté le nom **Broan-NuTone – Venmar** en 2023; Venmar demeure une marque de produits ([annonce du fabricant](https://broan-nutone.com/en-us/home/press/press-releases/venmar-ventilation-is-now-broan-nutone-venmar)). La [documentation VBATHBTW](https://broan-nutone.com/en-ca/accessory/vbathbtw) décrit son jumelage Bluetooth avec le contrôleur Advanced Touchscreen VTTOUCHW : cela situe la famille concernée, sans prouver la compatibilité de tous ses modèles.
+
+Projet communautaire indépendant, ni affilié ni approuvé par Venmar ou Broan-NuTone. Les marques servent à identifier le matériel étudié.

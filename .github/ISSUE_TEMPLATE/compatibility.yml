@@ -1,0 +1,31 @@
+name: Compatibility report / Rapport de compatibilité
+description: Report a tested controller and bridge without private identifiers.
+title: "[Compatibility] Controller model / Modèle"
+body:
+  - type: markdown
+    attributes:
+      value: "English or French welcome. No MAC/IP, serial numbers, credentials or household images. / Français accepté; aucun identifiant privé."
+  - type: input
+    id: hardware
+    attributes:
+      label: Main controller and HRV/ERV model / Modèles contrôleur et échangeur
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: ESP32 board, ESPHome and firmware versions / Carte et versions
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Pairing, OFF/20/40/60, official remotes, repeated reconnects / Résultats
+      description: "Include elapsed waits and observed source (physical display or BLE). State blank board or reused bond. / Délais, source observée et carte vierge ou association conservée."
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Short redacted logs / Courts journaux anonymisés
+      render: text

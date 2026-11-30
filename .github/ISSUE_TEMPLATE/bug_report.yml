@@ -1,0 +1,22 @@
+name: Bug report / Anomalie
+description: Describe a reproducible problem, in English or French.
+title: "[Bug] "
+body:
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior / Comportement attendu et observé
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps, models and versions / Étapes, modèles et versions
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Anonymized diagnostics / Diagnostic anonymisé
+      description: "No credentials, MAC/IP, serial numbers or unreviewed photos. / Aucun secret, identifiant réseau/radio ou photo non vérifiée."
+      render: text

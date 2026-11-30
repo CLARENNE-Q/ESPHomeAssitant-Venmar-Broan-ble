@@ -1,0 +1,33 @@
+name: Validate experimental bridge
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install YAML checker dependency
+        run: python -m pip install PyYAML==6.0.3 Jinja2==3.1.6
+      - name: Production protocol and estimation regressions
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I. tests/protocol_test.cpp -o /tmp/venmar-protocol
+          /tmp/venmar-protocol
+      - name: Public-file hygiene and Markdown links
+        run: python tests/check_public.py
+      - name: Blueprint cancellation and confirmation guards
+        run: python tests/blueprint_test.py
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+      - run: pip install -r tests/requirements.txt
+      - name: Validate local package
+        run: esphome config tests/compile.yaml
+      - name: Compile without connecting or flashing hardware
+        run: esphome compile tests/compile.yaml

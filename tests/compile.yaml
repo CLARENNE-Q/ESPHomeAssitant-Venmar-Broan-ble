@@ -1,0 +1,23 @@
+# Offline credentials and a reserved illustrative BLE address, for CI only.
+substitutions:
+  venmar_peer_address: "0x020000000001"
+esphome:
+  name: venmar-ci
+  min_version: 2026.11.1
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+logger:
+  level: INFO
+wifi:
+  ssid: "CI-NOT-A-REAL-NETWORK"
+  password: "CI-NOT-A-REAL-PASSWORD"
+api:
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [venmar]
+packages:
+  venmar: !include ../packages/venmar.yaml

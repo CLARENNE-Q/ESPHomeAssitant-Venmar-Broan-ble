@@ -1,0 +1,90 @@
+# Replace ALL example entity IDs with IDs from your ESPHome device.
+type: vertical-stack
+cards:
+  - type: entities
+    title: Venmar
+    show_header_toggle: false
+    state_color: true
+    entities:
+      - entity: sensor.venmar_auxiliary_state
+        name: État auxiliaire
+        icon: mdi:hvac
+      - entity: sensor.venmar_estimated_remaining_time
+        name: Temps restant estimé
+        icon: mdi:timer-sand
+      - entity: sensor.venmar_estimate_source
+        name: Repère de l’estimation
+        icon: mdi:information-outline
+      - entity: binary_sensor.venmar_connection
+        name: Connexion BLE
+      - entity: binary_sensor.venmar_synchronized
+        name: État synchronisé
+        icon: mdi:check-network-outline
+      - entity: sensor.venmar_command_result
+        name: Dernière commande
+        icon: mdi:message-check-outline
+  - type: grid
+    columns: 4
+    square: false
+    cards:
+      - type: button
+        name: OFF
+        icon: mdi:fan-off
+        entity: button.venmar_cancel_auxiliary
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.venmar_cancel_auxiliary
+        hold_action:
+          action: none
+        double_tap_action:
+          action: none
+      - type: button
+        name: 20 min
+        icon: mdi:timer-outline
+        entity: button.venmar_20_minutes
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.venmar_20_minutes
+        hold_action:
+          action: none
+        double_tap_action:
+          action: none
+      - type: button
+        name: 40 min
+        icon: mdi:timer-outline
+        entity: button.venmar_40_minutes
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.venmar_40_minutes
+        hold_action:
+          action: none
+        double_tap_action:
+          action: none
+      - type: button
+        name: 60 min
+        icon: mdi:timer-outline
+        entity: button.venmar_60_minutes
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.venmar_60_minutes
+        hold_action:
+          action: none
+        double_tap_action:
+          action: none
+  - type: markdown
+    content: >-
+      OFF annule la minuterie auxiliaire. Le temps restant est approximatif et
+      recalé sur les changements de durée reçus. Après une perte de liaison,
+      il reste inconnu jusqu’à un nouveau départ identifiable.
