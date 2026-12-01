@@ -35,6 +35,16 @@ Le **contrôleur mural principal compatible reste nécessaire**. L'ESP32 est un 
 
 L'ESP32 émule le rôle auxiliaire sans fil représenté par la 41401; le contrôleur principal à écran tactile reste installé. Ces références permettent de repérer la famille de matériel. Voir la [compatibilité et les problèmes connus](docs/COMPATIBILITY.md) pour les limites de validation du projet.
 
+### Produits de la même famille de commandes Bluetooth
+
+| Marque | Contrôleur principal à écran tactile | Télécommande auxiliaire officielle sans fil | État des essais avec le pont |
+| --- | --- | --- | --- |
+| Venmar | **41403** | **41401** — 20-40-60 Deluxe | Installation de référence testée; les limites expérimentales restent applicables |
+| vänEE | [**41303** — Advanced Touchscreen](https://broan-nutone.com/en-ca/accessory/41303) | [**41301** — 20-40-60 Deluxe](https://broan-nutone.com/en-ca/accessory/41301) | **Non testé avec ce pont** |
+| Broan-NuTone | [**VTTOUCHW** — Advanced Touchscreen](https://broan-nutone.com/en-ca/accessory/vttouchw) | [**VBATHBTW** — 20-40-60 Bluetooth Boost Override](https://broan-nutone.com/en-ca/accessory/vbathbtw) | **Non testé avec ce pont** |
+
+La documentation du fabricant situe ces produits dans la même famille de commandes tactiles et auxiliaires Bluetooth : elle recommande VTTOUCHW en remplacement de 41303 et VBATHBTW en remplacement de 41301. Ce sont donc des candidats à tester, sans compatibilité confirmée avec le pont. Une marque commune ou des fonctions similaires ne prouvent pas que le protocole BLE est identique. Tous les modèles autres que ceux de l'installation de référence restent non testés avec ce projet; aucune compatibilité n'est affirmée pour l'ensemble des gammes Venmar / Broan-NuTone / vänEE ni pour les commandes 20-40-60 filaires.
+
 ## Fonctions et limites
 
 | Fonction | État |

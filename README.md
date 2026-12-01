@@ -35,6 +35,16 @@ The **compatible main wall controller is still required**. The ESP32 is a BLE GA
 
 The ESP32 emulates the wireless auxiliary role represented by the 41401; the main touchscreen controller stays installed. These references help identify the hardware family. See [compatibility and known issues](docs/COMPATIBILITY.md) for the project's validation limits.
 
+### Related products in the same Bluetooth control family
+
+| Brand | Main touchscreen controller | Official wireless auxiliary remote | Bridge testing status |
+| --- | --- | --- | --- |
+| Venmar | **41403** | **41401** — 20-40-60 Deluxe | Reference installation tested; experimental limits still apply |
+| vänEE | [**41303** — Advanced Touchscreen](https://broan-nutone.com/en-ca/accessory/41303) | [**41301** — 20-40-60 Deluxe](https://broan-nutone.com/en-ca/accessory/41301) | **Not tested with this bridge** |
+| Broan-NuTone | [**VTTOUCHW** — Advanced Touchscreen](https://broan-nutone.com/en-ca/accessory/vttouchw) | [**VBATHBTW** — 20-40-60 Bluetooth Boost Override](https://broan-nutone.com/en-ca/accessory/vbathbtw) | **Not tested with this bridge** |
+
+Manufacturer documentation places these products in the same touchscreen / Bluetooth auxiliary control family: it lists VTTOUCHW as the replacement for 41303, and VBATHBTW as the replacement for 41301. This makes them candidates for further testing, not confirmed bridge-compatible models. Shared branding or similar functions do not establish an identical BLE protocol. All models outside the reference installation remain untested with this project; compatibility is not claimed for the entire Venmar / Broan-NuTone / vänEE range or for wired 20-40-60 controls.
+
 ## Features and limits
 
 | Feature | Status |
