@@ -26,6 +26,15 @@ flowchart LR
 
 The **compatible main wall controller is still required**. The ESP32 is a BLE GATT server; the main controller connects as a client. A standard Bluetooth proxy alone does not implement this role. UART wiring used during research is not needed for normal installation.
 
+## Controller references
+
+| Role | Reference | Product name |
+| --- | --- | --- |
+| Main wall controller | [Venmar 41403](https://broan-nutone.com/en-ca/accessory/41403) | **Venmar Virtuo Air Exchanger Advanced Touchscreen Controller**, also listed as **Venmar Advanced Touchscreen Control** |
+| Official wireless auxiliary remote | [Venmar 41401](https://broan-nutone.com/en-ca/accessory/41401) | **Venmar 20-40-60 Minute Deluxe Override Control**, also listed as **20-40-60 Deluxe Wireless Override Control** under Broan-NuTone / Venmar / vanEE HRV & ERV controls |
+
+The ESP32 emulates the wireless auxiliary role represented by the 41401; the main touchscreen controller stays installed. These references help identify the hardware family. See [compatibility and known issues](docs/COMPATIBILITY.md) for the project's validation limits.
+
 ## Features and limits
 
 | Feature | Status |

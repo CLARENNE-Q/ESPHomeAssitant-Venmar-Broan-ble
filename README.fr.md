@@ -26,6 +26,15 @@ flowchart LR
 
 Le **contrôleur mural principal compatible reste nécessaire**. L'ESP32 est un serveur GATT BLE auquel le contrôleur se connecte comme client. Un simple proxy Bluetooth ne remplit pas ce rôle. Le câblage UART utilisé pendant la recherche n'est pas requis pour l'installation normale.
 
+## Références des commandes
+
+| Rôle | Référence | Nom du produit |
+| --- | --- | --- |
+| Contrôleur mural principal | [Venmar 41403](https://broan-nutone.com/en-ca/accessory/41403) | **Venmar Virtuo Air Exchanger Advanced Touchscreen Controller**, également nommé **Venmar Advanced Touchscreen Control** : commande principale à écran tactile |
+| Télécommande auxiliaire officielle sans fil | [Venmar 41401](https://broan-nutone.com/en-ca/accessory/41401) | **Venmar 20-40-60 Minute Deluxe Override Control**, également nommée **20-40-60 Deluxe Wireless Override Control** parmi les commandes VRC/VRE Broan-NuTone / Venmar / vanEE |
+
+L'ESP32 émule le rôle auxiliaire sans fil représenté par la 41401; le contrôleur principal à écran tactile reste installé. Ces références permettent de repérer la famille de matériel. Voir la [compatibilité et les problèmes connus](docs/COMPATIBILITY.md) pour les limites de validation du projet.
+
 ## Fonctions et limites
 
 | Fonction | État |
