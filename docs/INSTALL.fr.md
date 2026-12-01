@@ -41,7 +41,7 @@ Cet ajout 0.2.0 reste expérimental. Les tests automatisés du cycle et des conf
 
 ## 3. Valider avant les automatismes
 
-Vérifier **Venmar connection** et **Venmar synchronized** actifs. Appuyer une fois sur une durée, attendre un **command result** conforme puis observer l'écran physique. Les réponses du prototype ont généralement pris 10 à 20 secondes; une caméra peut ajouter du délai.
+Après confirmation du contrôleur, vérifier **Venmar connection** actif. Appuyer une fois sur une durée, attendre un **command result** conforme et **Venmar synchronized** actif, puis observer l'écran physique. La synchronisation peut rester en attente jusqu'à ce premier retour; ne pas la confondre avec la connexion BLE. Les réponses du prototype ont généralement pris 10 à 20 secondes; une caméra peut ajouter du délai.
 
 Essayer séparément 20, 40, 60 et l'annulation. Attendre le résultat précédent et espacer les commandes acceptées d'au moins cinq secondes. Un succès de l'API de transport n'est pas la preuve d'un changement de ventilation. Le délai de confirmation est de 60 secondes, sans réessai automatique.
 

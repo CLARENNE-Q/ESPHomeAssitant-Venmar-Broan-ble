@@ -1,36 +1,125 @@
-# Find and save the main controller from Home Assistant
+# Add the ESP32 bridge to Venmar, then confirm it in Home Assistant
 
 [Français](FIND_CONTROLLER.fr.md) · [Installation](INSTALL.md) · [Home](../README.md)
 
-Experimental feature introduced in **0.2.0**, with compact storage in **0.2.1**. A new installation no longer needs a controller address compiled into its firmware. The ESP32 observes **incoming GATT clients**, exposes candidates in HA, and saves only the candidate you explicitly confirm. It does not scan nearby advertisers, make outbound connections, or send duration commands.
+**The sequence is: allow pairing in HA → press the new Override's + on Venmar → confirm the controller in HA.** The bridge learns the controller's BLE address itself; normally there is no address to find, copy or compile.
 
-The address belongs to the **main wall controller**, not the ESP32 Wi-Fi/BLE interface or an official remote. A phone scan does not necessarily identify it: the controller connects as a BLE client.
+The **bridge** is the ESP32 running this component. The **main controller** is the Venmar wall touchscreen. The ESP32 presents itself as another 20/40/60 auxiliary; the main controller discovers it and connects to it.
 
-## Guided discovery
+## Why do I see Candidate 1, 2, 3 and 4?
 
-Open **Settings → Devices & services → ESPHome → your bridge** in HA.
+**These are four fixed menu slots, not four detected devices.** They appear even when empty. Displaying them does not create BLE connections.
 
-| Entity | Purpose |
+Two similarly named entities serve different purposes:
+
+| Entity | What it shows |
 | --- | --- |
-| Venmar start discovery 3 minutes | Open observation; does not enable new pairing |
-| Venmar discovery active | Show whether the window is open |
-| Venmar discovery candidates | Numbered slots, local addresses and state evidence |
-| Venmar discovery candidate | Choose None or Candidate 1–4; choosing alone changes nothing |
-| Venmar confirm controller | Save the selected, connected candidate after valid state evidence |
-| Venmar controller address | Controller currently trusted for commands |
-| Venmar discovery status | Observation, refusal, expiry or save result |
-| Venmar stop discovery | End observation and clear selection; keep the current controller |
+| **Venmar discovery candidate**, under Configuration | Fixed None / Candidate 1 / Candidate 2 / Candidate 3 / Candidate 4 selection menu |
+| **Venmar discovery candidates**, under Diagnostic | Clients actually observed during discovery, with their slot and state evidence |
 
-1. Press **Venmar start discovery 3 minutes**. Existing installations keep their controller and connection. An already connected client appears without disconnecting it, but a new state must arrive during this window.
-2. For a **new, unpaired bridge only**, enable the disabled-by-default **Venmar allow pairing 3 minutes** entity and press it once. On the main controller open Wireless connection, wait for the list, then touch the **new** Override entry's **+ once**. Keep the existing official associations untouched. Discovery and permission for new pairing are separate windows; restart discovery if the menu takes too long.
-3. Return the wall controller to its home screen and allow one to two minutes or more. In HA, wait for a candidate showing **STATE OFF**, **STATE 20 min**, **STATE 40 min** or **STATE 60 min**. `waiting STATE`, `stale STATE` and `disconnected` cannot be confirmed. A wall-menu checkmark alone is insufficient.
-4. Correlate the candidate with your deliberate action on the main controller. Choose its numbered slot in **Venmar discovery candidate**, then press **Venmar confirm controller** once. Never choose a device only because it is nearby. Protocol evidence is not manufacturer authentication.
-5. Check **Controller saved; no duration sent** and **Venmar controller address**. The window closes and selection returns to None. No rebuild or reboot is required. A newly selected peer waits for another fresh state before synchronization; confirming the current peer keeps its live state.
-6. Validate connection, synchronization and one duration's matching return according to [installation](INSTALL.md#3-validate-before-enabling-automations).
+Normally only one candidate is expected: **the main wall controller connecting to the bridge**. Official remotes are paired to Venmar; they do not each become a candidate in this menu.
+
+If diagnostics show only `1: ... (STATE 20 min)`, choose **Candidate 1**. Do not choose Candidate 4 because Venmar calls the bridge Override 4: those numbers refer to different things.
+
+**None only means there is no selection awaiting confirmation.** It is restored after successful confirmation; the saved controller remains visible in **Venmar controller address** and continues to be used.
+
+## Why are there two preparation buttons?
+
+With **Venmar link enabled** on, the ESP32 automatically advertises when listening for a connection.
+
+| HA button | Purpose |
+| --- | --- |
+| **Venmar allow pairing 3 minutes** | Permit the main controller to pair this new auxiliary for three minutes |
+| **Venmar start discovery 3 minutes** | Observe the connecting client so its address can be explicitly saved |
+
+**Starting discovery does not enable new pairing.** Open both windows for a first installation, then use the + on the Venmar screen.
+
+## First installation
+
+Prepare and flash [the ESPHome example](../examples/venmar-esp32.yaml), then add its device to HA as described in [installation](INSTALL.md). Open **Settings → Devices & services → ESPHome → your bridge**.
+
+### 1. In Home Assistant: allow the addition
+
+Check **Venmar link enabled** is on. Press **Venmar start discovery 3 minutes**, then **Venmar allow pairing 3 minutes**.
+
+If the pairing button is missing, enable its entity on the device page; it is disabled by default. No physical ESP32 button or long press on an official remote is required.
+
+### 2. On the Venmar screen: add the new auxiliary
+
+Open **Settings → Installation → Wireless connection**, depending on the controller's labels.
+
+Wait for the full list; **30 seconds or more** was observed. Find the **new Override entry** with a **+**. Its number depends on the existing auxiliaries; it is not always Override 4.
+
+Press **that new entry's + once**, then wait. Preserve the original remotes and their associations. Return to the home screen and allow **one to two minutes, sometimes longer**, for the connection.
+
+The checkmark concerns pairing on the Venmar side. The bridge still needs controller confirmation in HA.
+
+### 3. In Home Assistant: check the observed candidate
+
+Read **Venmar discovery candidates**. For example:
+
+```text
+1: 0x020000000002 (STATE 20 min)
+```
+
+This address is fictitious. **The 1 means Candidate 1 in HA; it is unrelated to the Override number on Venmar.** There is no address to copy.
+
+Correlate the candidate with your deliberate addition on the main controller. Wait for **STATE OFF**, **STATE 20 min**, **STATE 40 min** or **STATE 60 min**, meaning a valid Venmar state was received.
+
+If it stays at **waiting STATE**, use [the explanation below](#if-the-candidate-stays-at-waiting-state). If discovery expires, restart only **Venmar start discovery 3 minutes** in HA to observe the existing connection; do not repeat the + addition just for that.
+
+### 4. In Home Assistant: save the controller
+
+Choose the matching slot, for example **Candidate 1**, in **Venmar discovery candidate**, then press **Venmar confirm controller**.
+
+Expected **Venmar discovery status**:
+
+```text
+Controller saved; no duration sent
+```
+
+**Setup is complete: the controller is saved.** Selection returns to **None** and discovery closes. Returning to None is normal; it does not forget the saved controller.
+
+Its address remains visible in **Venmar controller address** and survives reboot/OTA without erasing flash. No rebuild is needed for this selection.
+
+To validate control, wait for **Venmar connection** on, request one duration once, and await its matching return and **Venmar synchronized** on. See [installation validation](INSTALL.md#3-validate-before-enabling-automations). A newly selected peer needs another fresh state before synchronization; confirming the current peer preserves its live state.
+
+## If the candidate stays at waiting STATE
+
+This means **connected, but no valid Venmar state received during this discovery window**. The bridge will not save it yet.
+
+If you have an **already paired official remote**, one short press can provoke a state change to observe in HA. This really changes the ventilation duration. Wait for STATE before confirming; do not long-press for pairing.
+
+On an installation whose controller is **already configured and usable by the bridge**, an HA duration request can also provide this return. However, **HA duration buttons cannot bootstrap a new bridge with no configured controller**: those requests are still refused.
+
+If no state arrives, or no official auxiliary is available to provoke a change, the fully guided flow may remain blocked here. Blank-board setup has not been independently reproduced. The optional manual address configuration below remains available for a locally verified address; never choose an arbitrary nearby client.
+
+## If the bridge is already paired and working
+
+**Do not repeat the + or pairing.** The saved address is reused at startup.
+
+To observe or reconfirm the current controller, start discovery, await a new valid state, select its slot and confirm. The current controller continues to be used during observation.
+
+## Understand the indicators
+
+| Indicator | Meaning / action |
+| --- | --- |
+| **Venmar discovery active = On** | Three-minute observation window is open |
+| **None** in candidate list | No visible candidate in the current window |
+| **waiting STATE** | Connected; wait for a valid state received during this window |
+| **STATE OFF / 20 / 40 / 60 min** | State received; confirmation possible while connected and recent |
+| **stale STATE** | State too old; await another return |
+| **disconnected** | Await reconnection and another valid state |
+| **Controller saved; no duration sent** | Saved; confirmation sent no duration |
+| **Storage error** | Save refused; current controller retained |
+
+**Venmar stop discovery** closes observation without forgetting the controller. Expiry does the same. A separately opened pairing window closes on its own three-minute timer.
+
+## Confirmation details
 
 Confirmation requires an active window, an explicitly selected connected slot, and a checksum-valid OFF/20/40/60 STATE received on FFE9 during this window and no more than 120 seconds ago. Invalid packets, response 41 and unrelated connections cannot qualify a candidate. Confirmation is also refused while a duration command is pending or persistent selection is disabled.
 
-Four slots are available and never silently reassigned during a window. Restart discovery if the table fills. Stop/expiry keeps the previous controller and stored address. A confirmed replacement is saved before activation; a storage error retains the runtime controller and reports failure. Discovery never erases BLE bonds, restores a candidate selection after reboot, or queues/replays a duration.
+Four slots are available and never silently reassigned during a window. Restart discovery if the table fills. Protocol evidence is not manufacturer authentication. Stop/expiry keeps the previous controller and stored address. A confirmed replacement is saved before activation; a storage error retains the runtime controller and reports failure. Discovery never erases BLE bonds or sends/queues/replays a duration.
 
 ## Persistence and manual fallback
 

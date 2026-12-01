@@ -41,7 +41,7 @@ This is an experimental 0.2.0 addition. Automated lifecycle/configuration tests 
 
 ## 3. Validate before enabling automations
 
-Check **Venmar connection** and **Venmar synchronized** are both on. Press one duration button once, wait for a matching **command result**, then inspect the physical wall display. Responses in the prototype typically took 10–20 seconds; a camera stream can add further delay.
+After confirming the controller, check **Venmar connection** is on. Press one duration button once, wait for a matching **command result** and **Venmar synchronized** on, then inspect the physical wall display. Synchronization may await this first return; it is distinct from the BLE connection. Responses in the prototype typically took 10–20 seconds; a camera stream can add further delay.
 
 Test 20, 40, 60 and cancel separately. Keep at least five seconds between accepted commands and wait for the previous result first. A transport API success is not proof of a changed ventilation state. There is a 60-second confirmation timeout and no automatic retry.
 
